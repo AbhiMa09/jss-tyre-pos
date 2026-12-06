@@ -4,20 +4,21 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ShoppingBag,
-  Package,
-  Boxes,
-  Users,
-  Wallet,
   LayoutDashboard,
   Search,
-  Layers,
-  BarChart3,
-  Settings,
+  Wallet,
   MoreHorizontal,
+  Package,
+  Boxes,
+  BarChart3,
+  Users,
+  Settings,
   Palette,
   LogOut,
   Check,
   X,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 
 const C = createContext({});
@@ -44,36 +45,34 @@ const THEMES = [
   { id: "amber", label: "Amber", swatch: "#D97706", accent: "#FDE047" },
 ];
 
-const NAV = [
+const SIDEBAR_NAV = [
   { href: "/", label: "Sell", perm: "sales.create", Icon: ShoppingBag },
   { href: "/dashboard", label: "Dashboard", perm: "reports.read", Icon: LayoutDashboard },
   { href: "/search", label: "Search", perm: "products.read", Icon: Search },
-  { href: "/sections", label: "Sections", perm: "products.read", Icon: Layers },
   { href: "/dues", label: "Dues", perm: "dues.read", Icon: Wallet },
   { href: "/products", label: "Products", perm: "products.read", Icon: Package },
   { href: "/inventory", label: "Stock", perm: "inventory.write", Icon: Boxes },
   { href: "/reports", label: "Reports", perm: "reports.read", Icon: BarChart3 },
   { href: "/users", label: "Users", perm: "users.read", Icon: Users },
   { href: "/settings", label: "Settings", perm: "products.read", Icon: Settings },
+];
+
+const BOTTOM_NAV = [
+  { href: "/", label: "Sell", perm: "sales.create", Icon: ShoppingBag },
+  { href: "/dashboard", label: "Dashboard", perm: "reports.read", Icon: LayoutDashboard },
+  { href: "/search", label: "Search", perm: "products.read", Icon: Search },
+  { href: "/dues", label: "Dues", perm: "dues.read", Icon: Wallet },
   { href: "/more", label: "More", perm: "products.read", Icon: MoreHorizontal },
 ];
 
-function LogoChip({ compact = false }) {
+function LogoChip({ size = "sm" }) {
   return (
-    <div className="inline-flex items-center gap-2.5 rounded-2xl bg-white/85 px-3 py-1.5 border border-white/70 shadow-sm">
+    <div className={`bg-white/95 rounded-lg flex items-center ${size === "lg" ? "px-3 py-2" : "px-2 py-1"}`}>
       <img
         src="/logo.png"
         alt="JSS Enterprises"
-        className="w-8 h-8 rounded-xl object-contain bg-white"
+        className={`${size === "lg" ? "h-12" : "h-8"} w-auto object-contain`}
       />
-      {!compact && (
-        <div className="leading-tight">
-          <div className="font-display font-extrabold text-sm tracking-tight text-[#141416]">
-            JSS Enterprises
-          </div>
-          <div className="text-[11px] font-medium text-[#52525B]">Tyre &amp; Puncture POS</div>
-        </div>
-      )}
     </div>
   );
 }
@@ -82,6 +81,7 @@ export default function Shell({ children }) {
   const [me, setMe] = useState(undefined);
   const [t, setT] = useState(null);
   const [f, setF] = useState({ email: "", password: "" });
+  const [showPw, setShowPw] = useState(false);
   const [theme, setTheme] = useState("jss-red");
   const [reduceTx, setReduceTx] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
@@ -135,11 +135,11 @@ export default function Shell({ children }) {
 
   const ThemeSheet = themeOpen && (
     <div
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/35 p-0 md:p-4"
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 p-0 md:p-4"
       onClick={() => setThemeOpen(false)}
     >
       <div
-        className="glass-strong w-full md:max-w-sm rounded-t-3xl md:rounded-3xl p-5 pb-[calc(20px+env(safe-area-inset-bottom,0px))]"
+        className="glass w-full md:max-w-sm rounded-t-[28px] md:rounded-[28px] p-5 pb-[calc(20px+env(safe-area-inset-bottom,0px))] text-[#FAFAFA]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
@@ -147,7 +147,7 @@ export default function Shell({ children }) {
           <button
             type="button"
             onClick={() => setThemeOpen(false)}
-            className="w-12 h-12 rounded-2xl flex items-center justify-center bg-black/5"
+            className="w-12 h-12 rounded-full flex items-center justify-center bg-white/10"
             aria-label="Close appearance"
           >
             <X className="w-5 h-5" />
@@ -164,23 +164,20 @@ export default function Shell({ children }) {
                 onClick={() => setTheme(th.id)}
                 className={`min-h-[48px] px-4 rounded-2xl flex items-center justify-between border transition ${
                   active
-                    ? "bg-white border-black/20 shadow-sm font-semibold"
-                    : "bg-white/50 border-transparent"
+                    ? "bg-white/15 border-white/40 font-semibold"
+                    : "bg-white/5 border-white/10"
                 }`}
               >
                 <span className="flex items-center gap-3">
                   <span
-                    className="w-6 h-6 rounded-full border border-black/10 flex items-center justify-center"
+                    className="w-6 h-6 rounded-full border border-white/20 flex items-center justify-center"
                     style={{ background: th.swatch }}
                   >
-                    <span
-                      className="w-2.5 h-2.5 rounded-full"
-                      style={{ background: th.accent }}
-                    />
+                    <span className="w-2.5 h-2.5 rounded-full" style={{ background: th.accent }} />
                   </span>
                   <span>{th.label}</span>
                 </span>
-                {active && <Check className="w-5 h-5" style={{ color: th.swatch }} />}
+                {active && <Check className="w-5 h-5 text-[var(--theme-accent)]" />}
               </button>
             );
           })}
@@ -189,15 +186,15 @@ export default function Shell({ children }) {
         <button
           type="button"
           onClick={() => setReduceTx((v) => !v)}
-          className="w-full min-h-[48px] px-4 rounded-2xl bg-white/70 border border-black/10 flex items-center justify-between"
+          className="w-full min-h-[48px] px-4 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-between"
         >
           <span className="text-left">
             <div className="font-semibold text-sm">Reduce transparency</div>
-            <div className="text-xs text-[#52525B]">Faster on budget Android devices</div>
+            <div className="text-xs text-white/65">Faster on budget Android devices</div>
           </span>
           <span
             className={`w-12 h-7 rounded-full p-1 transition ${
-              reduceTx ? "bg-[var(--theme-primary-container)]" : "bg-black/20"
+              reduceTx ? "bg-[var(--theme-primary-container)]" : "bg-white/20"
             }`}
           >
             <span
@@ -216,65 +213,100 @@ export default function Shell({ children }) {
 
   if (!me) {
     return (
-      <div className="min-h-[100dvh] flex flex-col items-center justify-center p-4 pt-[env(safe-area-inset-top,16px)] pb-[env(safe-area-inset-bottom,16px)]">
+      <div className="min-h-[100dvh] flex flex-col justify-center max-w-[412px] mx-auto px-4 py-8">
         <button
           type="button"
           onClick={() => setThemeOpen(true)}
-          className="fixed top-[calc(14px+env(safe-area-inset-top,0px))] right-4 min-h-[48px] px-3.5 rounded-2xl glass flex items-center gap-2 text-sm font-semibold"
+          className="fixed top-[calc(14px+env(safe-area-inset-top,0px))] right-4 min-h-[48px] px-4 rounded-full glass flex items-center gap-2 text-sm font-semibold text-[#FAFAFA]"
         >
           <Palette className="w-4 h-4" />
           <span>Theme</span>
         </button>
 
-        <form
-          className="glass-strong w-full max-w-sm rounded-3xl p-6 grid gap-3.5"
-          onSubmit={login}
-        >
-          <div className="flex justify-center mb-1">
-            <LogoChip />
+        <main className="glass rounded-[28px] p-6 flex flex-col gap-6">
+          <div className="flex flex-col items-center gap-3 text-center">
+            <LogoChip size="lg" />
+            <div className="flex flex-col gap-1">
+              <h1 className="font-display font-bold text-[28px] leading-[34px] tracking-tight m-0 text-[#FAFAFA]">
+                Shop Sign In
+              </h1>
+              <p className="text-sm text-[#FAFAFA]/80 m-0">
+                Tyre &amp; puncture-materials counter
+              </p>
+            </div>
           </div>
-          <h2 className="font-display font-extrabold text-2xl text-center m-0">Sign in</h2>
-          <input
-            placeholder="Email"
-            type="email"
-            required
-            onChange={(e) => setF({ ...f, email: e.target.value })}
-          />
-          <input
-            placeholder="Password"
-            type="password"
-            required
-            onChange={(e) => setF({ ...f, password: e.target.value })}
-          />
-          <button className="btn w-full">Sign in</button>
-        </form>
+
+          <form className="flex flex-col gap-4" onSubmit={login}>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold text-[#FAFAFA]">Email</span>
+              <input
+                type="email"
+                required
+                placeholder="owner@shop.com"
+                onChange={(e) => setF({ ...f, email: e.target.value })}
+              />
+            </label>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold text-[#FAFAFA]">Password</span>
+              <div className="relative flex items-center">
+                <input
+                  type={showPw ? "text" : "password"}
+                  required
+                  placeholder="••••••••"
+                  className="w-full pr-14"
+                  onChange={(e) => setF({ ...f, password: e.target.value })}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPw((v) => !v)}
+                  aria-label={showPw ? "Hide password" : "Show password"}
+                  className="absolute right-1 w-12 h-12 flex items-center justify-center rounded-full text-[#FAFAFA]/80"
+                >
+                  {showPw ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
+            </label>
+
+            <button
+              type="submit"
+              className="w-full min-h-[52px] px-6 py-3 rounded-full bg-[var(--theme-primary-container)] text-white border border-white/25 font-semibold text-base shadow-md active:scale-[0.98] transition-transform"
+            >
+              Sign in
+            </button>
+          </form>
+        </main>
         {T}
         {ThemeSheet}
       </div>
     );
   }
 
-  const visibleNav = NAV.filter((n) => me.perms?.[n.perm]);
+  const sideNav = SIDEBAR_NAV.filter((n) => me.perms?.[n.perm]);
+  const botNav = BOTTOM_NAV.filter((n) => me.perms?.[n.perm]);
 
   return (
     <C.Provider value={{ me, toast }}>
       <div className="min-h-[100dvh] md:grid md:grid-cols-[248px_1fr]">
         {/* Desktop Sidebar */}
-        <aside className="hidden md:flex flex-col gap-2 p-4 sticky top-0 h-[100dvh] glass-strong border-r border-white/60">
-          <div className="mb-3">
+        <aside className="hidden md:flex flex-col gap-2 p-4 sticky top-0 h-[100dvh] glass-strong border-r border-white/15">
+          <div className="flex items-center justify-between mb-3">
             <LogoChip />
+            <span className="px-2.5 py-1 rounded-full bg-[var(--theme-accent)] text-[var(--theme-accent-ink)] text-xs font-bold capitalize">
+              {me.role}
+            </span>
           </div>
-          <nav className="flex flex-col gap-1.5 flex-1">
-            {visibleNav.map(({ href, label, Icon }) => {
+          <nav className="flex flex-col gap-1 flex-1 overflow-y-auto">
+            {sideNav.map(({ href, label, Icon }) => {
               const active = path === href;
               return (
                 <Link
                   key={href}
                   href={href}
-                  className={`min-h-[48px] px-3.5 rounded-2xl flex items-center gap-3 font-semibold text-sm transition ${
+                  className={`min-h-[48px] px-3.5 rounded-full flex items-center gap-3 font-semibold text-sm transition ${
                     active
-                      ? "bg-[var(--theme-primary-container)] text-white shadow-sm"
-                      : "text-[#141416] hover:bg-white/60"
+                      ? "bg-[var(--theme-primary-container)] text-white shadow-sm border border-white/20"
+                      : "text-[#FAFAFA]/85 hover:bg-white/10"
                   }`}
                 >
                   <Icon className="w-5 h-5" />
@@ -287,21 +319,21 @@ export default function Shell({ children }) {
           <button
             type="button"
             onClick={() => setThemeOpen(true)}
-            className="min-h-[48px] px-3.5 rounded-2xl bg-white/70 border border-black/10 flex items-center gap-3 text-sm font-semibold"
+            className="min-h-[48px] px-3.5 rounded-full bg-white/10 border border-white/15 flex items-center gap-3 text-sm font-semibold text-[#FAFAFA]"
           >
             <Palette className="w-4 h-4" />
             <span>Theme</span>
           </button>
 
-          <div className="rounded-2xl bg-white/70 border border-black/10 p-3 flex items-center justify-between gap-2">
+          <div className="rounded-2xl bg-white/10 border border-white/15 p-3 flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <div className="font-semibold text-sm truncate">{me.name}</div>
-              <div className="text-xs text-[#52525B] capitalize">{me.role}</div>
+              <div className="font-semibold text-sm truncate text-[#FAFAFA]">{me.name}</div>
+              <div className="text-xs text-[#FAFAFA]/65 capitalize">{me.role}</div>
             </div>
             <button
               type="button"
               onClick={out}
-              className="w-10 h-10 rounded-xl flex items-center justify-center bg-black/5"
+              className="w-10 h-10 rounded-full flex items-center justify-center bg-white/10 text-[#FAFAFA]"
               title="Sign out"
               aria-label="Sign out"
             >
@@ -310,14 +342,17 @@ export default function Shell({ children }) {
           </div>
         </aside>
 
-        {/* Mobile Top Bar */}
-        <header className="md:hidden sticky top-0 z-30 glass-strong px-3 py-2 pt-[calc(8px+env(safe-area-inset-top,0px))] flex items-center justify-between gap-2">
+        {/* Mobile Frosted Top Header */}
+        <header className="md:hidden sticky top-0 z-30 glass-strong border-b border-white/15 px-4 py-2.5 pt-[calc(10px+env(safe-area-inset-top,0px))] flex items-center justify-between gap-3">
           <LogoChip />
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
+            <span className="px-2.5 py-1 rounded-full bg-[var(--theme-accent)] text-[var(--theme-accent-ink)] text-xs font-bold capitalize">
+              {me.role}
+            </span>
             <button
               type="button"
               onClick={() => setThemeOpen(true)}
-              className="w-12 h-12 rounded-2xl bg-white/75 border border-black/10 flex items-center justify-center"
+              className="w-11 h-11 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-[#FAFAFA]"
               aria-label="Theme"
             >
               <Palette className="w-5 h-5" />
@@ -325,7 +360,7 @@ export default function Shell({ children }) {
             <button
               type="button"
               onClick={out}
-              className="w-12 h-12 rounded-2xl bg-white/75 border border-black/10 flex items-center justify-center"
+              className="w-11 h-11 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-[#FAFAFA]"
               aria-label="Sign out"
             >
               <LogOut className="w-5 h-5" />
@@ -334,22 +369,22 @@ export default function Shell({ children }) {
         </header>
 
         {/* Main Content */}
-        <main className="p-3 md:p-6 pb-[calc(88px+env(safe-area-inset-bottom,0px))] md:pb-6 min-w-0">
+        <main className="p-4 md:p-6 pb-[calc(92px+env(safe-area-inset-bottom,0px))] md:pb-6 min-w-0">
           {children}
         </main>
 
         {/* Mobile Bottom Navigation */}
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 glass-strong border-t border-white/60 px-2 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom,0px))] flex items-center justify-around gap-1">
-          {visibleNav.map(({ href, label, Icon }) => {
+        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 glass-strong border-t border-white/15 px-2 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom,0px))] flex items-center justify-around gap-1">
+          {botNav.map(({ href, label, Icon }) => {
             const active = path === href;
             return (
               <Link
                 key={href}
                 href={href}
-                className={`flex-1 min-h-[48px] py-1.5 rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition ${
+                className={`flex-1 min-h-[48px] py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition ${
                   active
                     ? "bg-[var(--theme-primary-container)] text-white shadow-sm"
-                    : "text-[#52525B]"
+                    : "text-[#FAFAFA]/75"
                 }`}
               >
                 <Icon className="w-5 h-5" />

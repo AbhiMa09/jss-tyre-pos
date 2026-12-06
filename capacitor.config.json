@@ -3,7 +3,7 @@
   "appName": "JSS Enterprises POS",
   "webDir": "out",
   "server": {
-    "url": "https://your-vercel-app.vercel.app",
+    "url": "https://tyre-pos.vercel.app",
     "cleartext": false
   },
   "android": {
