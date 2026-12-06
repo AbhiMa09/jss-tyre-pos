@@ -1,6 +1,7 @@
 import db from "@/lib/db";
 import { Customer, Product, Sale, StockLog } from "@/lib/models";
 import { can, guard } from "@/lib/rbac";
+import { masterIndex } from "@/lib/masters";
 
 export async function GET() {
   const { u, err } = await guard("reports.read");
@@ -93,6 +94,8 @@ export async function GET() {
     kinds: { wholesale, retail },
     dues: { total: totalDues, count: customers.length },
     lowStock,
-    masters: Object.values(masterStats).sort((a, b) => b.left - a.left),
+    masters: Object.values(masterStats).sort(
+      (a, b) => masterIndex(a.master) - masterIndex(b.master) || a.master.localeCompare(b.master)
+    ),
   });
 }

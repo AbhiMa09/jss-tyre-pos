@@ -1,2 +1,11 @@
-import db from "@/lib/db"; import { Product } from "@/lib/models"; import { guard } from "@/lib/rbac";
-export async function GET() { const { err } = await guard("products.read"); if (err) return err; await db(); return Response.json((await Product.distinct("master")).sort()); }
+import db from "@/lib/db";
+import { Product } from "@/lib/models";
+import { masterIndex } from "@/lib/masters";
+
+export async function GET() {
+  await db();
+  const masters = await Product.distinct("master");
+  return Response.json(
+    masters.filter(Boolean).sort((a, b) => masterIndex(a) - masterIndex(b) || a.localeCompare(b))
+  );
+}

@@ -19,6 +19,7 @@ export default function POS() {
   const [newCust, setNewCust] = useState({ name: "", phone: "" });
   const [addingCust, setAddingCust] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
 
   const pr = (p) => (mode === "wholesale" ? (p.wholesale > 0 ? p.wholesale : p.price) : p.price);
 
@@ -258,8 +259,12 @@ export default function POS() {
           ))}
           <input
             className="w-full sm:flex-1 sm:min-w-[200px]"
-            placeholder="Search brand, size (e.g. 195/55), SKU"
+            placeholder={
+              searchFocused ? "Search brand, size (e.g. 195/55), SKU" : "Search items"
+            }
             value={q}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
             onChange={(e) => {
               setQ(e.target.value);
               setPage(1);
@@ -309,15 +314,17 @@ export default function POS() {
                 />
               ) : (
                 <div
-                  className="w-full aspect-square rounded-[14px] p-3 flex flex-col justify-between border border-white/15"
+                  className="w-full aspect-square rounded-[14px] p-3 flex flex-col justify-end border border-white/15"
                   style={{
                     background:
                       "linear-gradient(145deg, var(--theme-primary) 0%, #1C1C20 100%)",
                   }}
                 >
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--theme-accent)] truncate">
-                    {p.brand}
-                  </span>
+                  {p.brand && p.brand !== "General" && (
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--theme-accent)] truncate mb-1">
+                      {p.brand}
+                    </span>
+                  )}
                   <span className="font-display font-bold text-sm leading-snug text-[#FAFAFA] line-clamp-3">
                     {p.name}
                   </span>
