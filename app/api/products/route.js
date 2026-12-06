@@ -1,4 +1,4 @@
-import db from "@/lib/db"; import { Product } from "@/lib/models"; import { guard } from "@/lib/rbac";
+import db from "@/lib/db"; import { Product } from "@/lib/models"; import { guard } from "@/lib/rbac"; import { masterIndex } from "@/lib/masters";
 export async function GET(req) {
   const { u, err } = await guard("products.read"); if (err) return err;
   await db();
@@ -7,7 +7,10 @@ export async function GET(req) {
   if (s.get("brand")) f.brand = s.get("brand");
   if (s.get("master")) f.master = s.get("master");
   if (s.get("low")) f.$expr = { $lte: ["$stock", "$reorderLevel"] };
-  const [items, total] = await Promise.all([Product.find(f).sort({ master: 1, brand: 1, size: 1 }).skip((page - 1) * lim).limit(lim).lean(), Product.countDocuments(f)]);
+  const all = await Product.find(f).lean();
+  all.sort((a, b) => masterIndex(a.master) - masterIndex(b.master) || (a.name || "").localeCompare(b.name || "") || (a.size || "").localeCompare(b.size || "", undefined, { numeric: true }));
+  const total = all.length;
+  const items = all.slice((page - 1) * lim, page * lim);
   if (!["owner", "manager"].includes(u.role)) items.forEach(i => delete i.cost);
   return Response.json({ items, total, pages: Math.max(1, Math.ceil(total / lim)) });
 }

@@ -302,7 +302,7 @@ export default function POS() {
               key={p._id}
               onClick={() => p.stock && set(p, (cart[p._id]?.qty || 0) + 1)}
               className={`glass rounded-[20px] p-2.5 flex flex-col gap-1.5 cursor-pointer active:scale-[0.98] transition ${
-                !p.stock ? "opacity-45 pointer-events-none" : ""
+                !p.stock ? "pointer-events-none" : ""
               }`}
             >
               {p.image && !p.image.includes("placehold.co") ? (
@@ -310,11 +310,11 @@ export default function POS() {
                   src={p.image}
                   alt=""
                   loading="lazy"
-                  className="w-full aspect-square object-cover rounded-[14px] bg-[#232329]"
+                  className={`w-full aspect-square object-cover rounded-[14px] bg-[#232329] ${!p.stock ? "opacity-50 grayscale" : ""}`}
                 />
               ) : (
                 <div
-                  className="w-full aspect-square rounded-[14px] p-3 flex flex-col justify-end border border-white/15"
+                  className={`w-full aspect-square rounded-[14px] p-3 flex flex-col justify-end border border-white/15 ${!p.stock ? "opacity-60" : ""}`}
                   style={{
                     background:
                       "linear-gradient(145deg, var(--theme-primary) 0%, #1C1C20 100%)",
@@ -330,9 +330,9 @@ export default function POS() {
                   </span>
                 </div>
               )}
-              <b className="text-sm leading-snug line-clamp-2">{p.name}</b>
+              <b className="text-sm leading-snug line-clamp-2">{p.size || p.name}</b>
               <small className="text-xs text-[#FAFAFA]/70 truncate">
-                {p.brand} · {p.size}
+                {p.name}{p.brand && p.brand !== "General" ? ` · ${p.brand}` : ""}
               </small>
               <div className="flex items-center justify-between gap-1 mt-auto pt-1">
                 <b className="tabular text-sm">{inr(pr(p))}</b>

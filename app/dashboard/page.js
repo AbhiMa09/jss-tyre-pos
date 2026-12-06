@@ -115,7 +115,7 @@ export default function DashboardPage() {
               {inr(d.dues.total)}
             </div>
             <div className="text-xs text-amber-100/80 mt-0.5">
-              {d.dues.count} customers owe
+              {d.dues.count} {d.dues.count === 1 ? "customer owes" : "customers owe"}
             </div>
           </div>
           <Wallet className="w-7 h-7 text-amber-300 shrink-0" />
