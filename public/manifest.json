@@ -1,0 +1,17 @@
+{
+  "name": "JSS Enterprises POS",
+  "short_name": "JSS POS",
+  "description": "Tyre and puncture-materials wholesale & retail POS",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F5F7",
+  "theme_color": "#E3000F",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
