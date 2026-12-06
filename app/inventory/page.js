@@ -1,15 +1,182 @@
 "use client";
-import { useEffect, useState, useCallback } from "react"; import { api, useToast } from "@/components/Shell";
+import { useEffect, useState, useCallback } from "react";
+import { api, useToast } from "@/components/Shell";
+import { AlertTriangle } from "lucide-react";
+
 export default function Inventory() {
-  const toast = useToast(), [q, setQ] = useState(""), [low, setLow] = useState(false), [page, setPage] = useState(1), [d, setD] = useState({ items: [], pages: 1 }), [v, setV] = useState({}), [c, setC] = useState({});
-  const load = useCallback(() => api(`/api/products?q=${encodeURIComponent(q)}&page=${page}${low ? "&low=1" : ""}`).then(setD).catch(e => toast(e.message, 1)), [q, page, low]);
-  useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);
-  const apply = async (p, sign) => { try { await api("/api/inventory", { id: p._id, delta: sign * Math.abs(+v[p._id] || 0), cost: sign > 0 ? +c[p._id] || undefined : undefined }); toast("Stock updated"); setV({ ...v, [p._id]: "" }); load(); } catch (e) { toast(e.message, 1); } };
-  return <div><div className="top"><h2>Inventory</h2><input placeholder="🔍 Search" value={q} onChange={e => { setQ(e.target.value); setPage(1); }} />
-    <button className={"btn " + (low ? "" : "g")} onClick={() => { setLow(!low); setPage(1); }}>⚠ Low stock only</button></div>
-    <div className="card tw"><table><thead><tr><th></th><th>Product</th><th>In stock</th><th>Restock / remove</th></tr></thead><tbody>
-      {d.items.map(p => <tr key={p._id}><td><img src={p.image} alt="" /></td><td><b>{p.name}</b><br /><small>{p.sku}</small></td>
-        <td><span className={"badge" + (p.stock <= p.reorderLevel ? " low" : "")}>{p.stock}</span></td>
-        <td style={{ whiteSpace: "nowrap" }}><input type="number" min="1" placeholder="Qty" style={{ width: 80 }} value={v[p._id] || ""} onChange={e => setV({ ...v, [p._id]: e.target.value })} /> <input type="number" min="0" placeholder="Cost ₹ (optional)" style={{ width: 130 }} value={c[p._id] || ""} onChange={e => setC({ ...c, [p._id]: e.target.value })} /> <button className="btn sm" onClick={() => apply(p, 1)}>+ Restock</button> <button className="btn r sm" onClick={() => apply(p, -1)}>− Remove</button></td></tr>)}</tbody></table></div>
-    <div className="top" style={{ marginTop: 14, justifyContent: "center" }}><button className="btn g" disabled={page <= 1} onClick={() => setPage(page - 1)}>← Prev</button><span>{page} / {d.pages}</span><button className="btn g" disabled={page >= d.pages} onClick={() => setPage(page + 1)}>Next →</button></div></div>;
+  const toast = useToast();
+  const [q, setQ] = useState("");
+  const [low, setLow] = useState(false);
+  const [page, setPage] = useState(1);
+  const [d, setD] = useState({ items: [], pages: 1 });
+  const [v, setV] = useState({});
+  const [c, setC] = useState({});
+
+  const load = useCallback(
+    () =>
+      api(`/api/products?q=${encodeURIComponent(q)}&page=${page}${low ? "&low=1" : ""}`)
+        .then(setD)
+        .catch((e) => toast(e.message, 1)),
+    [q, page, low, toast]
+  );
+
+  useEffect(() => {
+    const t = setTimeout(load, 250);
+    return () => clearTimeout(t);
+  }, [load]);
+
+  const apply = async (p, sign) => {
+    try {
+      await api("/api/inventory", {
+        id: p._id,
+        delta: sign * Math.abs(+v[p._id] || 0),
+        cost: sign > 0 ? +c[p._id] || undefined : undefined,
+      });
+      toast("Stock updated");
+      setV({ ...v, [p._id]: "" });
+      load();
+    } catch (e) {
+      toast(e.message, 1);
+    }
+  };
+
+  return (
+    <div className="w-full flex flex-col gap-4">
+      <div className="top mb-0">
+        <h2>Stock</h2>
+        <input
+          className="w-full sm:flex-1 sm:min-w-[200px]"
+          placeholder="Search items"
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setPage(1);
+          }}
+        />
+        <button
+          type="button"
+          className={"btn " + (low ? "" : "g")}
+          onClick={() => {
+            setLow(!low);
+            setPage(1);
+          }}
+        >
+          <AlertTriangle className="w-4 h-4" />
+          <span>Low stock only</span>
+        </button>
+      </div>
+
+      {/* Mobile Card List (<768px) */}
+      <div className="grid grid-cols-1 gap-3 md:hidden">
+        {d.items.map((p) => (
+          <div key={p._id} className="card flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="font-bold text-sm truncate">{p.size || p.name}</div>
+                <div className="text-xs text-[#FAFAFA]/70 truncate">
+                  {p.name} · {p.sku}
+                </div>
+              </div>
+              <span className={"badge shrink-0" + (p.stock <= p.reorderLevel ? " low" : "")}>
+                {p.stock} left
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="number"
+                inputMode="numeric"
+                min="1"
+                placeholder="Qty"
+                value={v[p._id] || ""}
+                onChange={(e) => setV({ ...v, [p._id]: e.target.value })}
+              />
+              <input
+                type="number"
+                inputMode="numeric"
+                min="0"
+                placeholder="Cost ₹ (opt)"
+                value={c[p._id] || ""}
+                onChange={(e) => setC({ ...c, [p._id]: e.target.value })}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" className="btn sm" onClick={() => apply(p, 1)}>
+                + Restock
+              </button>
+              <button type="button" className="btn r sm" onClick={() => apply(p, -1)}>
+                − Remove
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop Table (>=768px) */}
+      <div className="hidden md:block card overflow-x-auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>In stock</th>
+              <th>Restock / remove</th>
+            </tr>
+          </thead>
+          <tbody>
+            {d.items.map((p) => (
+              <tr key={p._id}>
+                <td>
+                  <b>{p.name}</b>
+                  <br />
+                  <small className="text-[#FAFAFA]/70 font-mono">{p.sku}</small>
+                </td>
+                <td>
+                  <span className={"badge" + (p.stock <= p.reorderLevel ? " low" : "")}>
+                    {p.stock}
+                  </span>
+                </td>
+                <td className="whitespace-nowrap">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min="1"
+                      placeholder="Qty"
+                      className="w-24"
+                      value={v[p._id] || ""}
+                      onChange={(e) => setV({ ...v, [p._id]: e.target.value })}
+                    />
+                    <input
+                      type="number"
+                      min="0"
+                      placeholder="Cost ₹ (opt)"
+                      className="w-32"
+                      value={c[p._id] || ""}
+                      onChange={(e) => setC({ ...c, [p._id]: e.target.value })}
+                    />
+                    <button type="button" className="btn sm" onClick={() => apply(p, 1)}>
+                      + Restock
+                    </button>
+                    <button type="button" className="btn r sm" onClick={() => apply(p, -1)}>
+                      − Remove
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="top justify-center">
+        <button className="btn g" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+          ← Prev
+        </button>
+        <span className="tabular text-sm">
+          {page} / {d.pages}
+        </span>
+        <button className="btn g" disabled={page >= d.pages} onClick={() => setPage(page + 1)}>
+          Next →
+        </button>
+      </div>
+    </div>
+  );
 }
