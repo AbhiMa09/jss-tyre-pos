@@ -51,14 +51,14 @@ export default function CustomerDetailPage() {
         </Link>
         <div>
           <h2 className="font-display font-bold text-2xl m-0">{customer.name}</h2>
-          <div className="text-xs text-[#52525B]">{customer.phone || "No phone"}</div>
+          <div className="text-xs text-[#FAFAFA]/70">{customer.phone || "No phone"}</div>
         </div>
       </div>
 
-      <div className="card flex items-center justify-between bg-amber-50/90 border-amber-200">
+      <div className="card flex items-center justify-between bg-amber-500/15 border-amber-400/35">
         <div>
-          <div className="text-xs font-semibold uppercase text-amber-900">Current Due</div>
-          <div className="font-display font-extrabold text-3xl text-amber-900 tabular">
+          <div className="text-xs font-semibold uppercase text-amber-200">Current Due</div>
+          <div className="font-display font-extrabold text-3xl text-amber-200 tabular">
             {inr(customer.totalDue)}
           </div>
         </div>
@@ -103,20 +103,20 @@ export default function CustomerDetailPage() {
 
       <div className="card grid gap-2">
         <h3 className="font-display font-bold text-base m-0">Credit Sales</h3>
-        {!sales.length && <p className="text-sm text-[#52525B] m-0">No sales recorded.</p>}
+        {!sales.length && <p className="text-sm text-[#FAFAFA]/70 m-0">No sales recorded.</p>}
         {sales.map((s) => (
-          <div key={s._id} className="flex items-center justify-between py-2 border-t border-black/10 text-sm">
+          <div key={s._id} className="flex items-center justify-between py-2 border-t border-white/15 text-sm">
             <div>
               <div className="font-semibold">
                 {s.items?.length || 0} items · {s.kind}
               </div>
-              <div className="text-xs text-[#52525B]">
+              <div className="text-xs text-[#FAFAFA]/70">
                 {new Date(s.createdAt).toLocaleString("en-IN")}
               </div>
             </div>
             <div className="text-right tabular">
               <div className="font-bold">{inr(s.total)}</div>
-              {s.due > 0 && <div className="text-xs font-semibold text-amber-800">Due {inr(s.due)}</div>}
+              {s.due > 0 && <div className="text-xs font-semibold text-amber-300">Due {inr(s.due)}</div>}
             </div>
           </div>
         ))}
@@ -124,12 +124,12 @@ export default function CustomerDetailPage() {
 
       <div className="card grid gap-2">
         <h3 className="font-display font-bold text-base m-0">Payment History</h3>
-        {!payments.length && <p className="text-sm text-[#52525B] m-0">No payments yet.</p>}
+        {!payments.length && <p className="text-sm text-[#FAFAFA]/70 m-0">No payments yet.</p>}
         {payments.map((p) => (
-          <div key={p._id} className="flex items-center justify-between py-2 border-t border-black/10 text-sm">
+          <div key={p._id} className="flex items-center justify-between py-2 border-t border-white/15 text-sm">
             <div>
               <div className="font-semibold capitalize">{p.method}</div>
-              <div className="text-xs text-[#52525B]">
+              <div className="text-xs text-[#FAFAFA]/70">
                 {new Date(p.createdAt).toLocaleString("en-IN")} {p.note ? `· ${p.note}` : ""}
               </div>
             </div>

@@ -45,10 +45,10 @@ export default function MorePage() {
               </div>
               <div className="min-w-0">
                 <div className="font-display font-bold text-base truncate">{label}</div>
-                <div className="text-xs text-[#52525B] truncate">{desc}</div>
+                <div className="text-xs text-[#FAFAFA]/70 truncate">{desc}</div>
               </div>
             </div>
-            <ChevronRight className="w-5 h-5 text-[#52525B] shrink-0" />
+            <ChevronRight className="w-5 h-5 text-[#FAFAFA]/70 shrink-0" />
           </Link>
         ))}
       </div>

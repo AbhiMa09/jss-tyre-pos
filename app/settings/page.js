@@ -51,12 +51,12 @@ export default function SettingsPage() {
       </div>
 
       {updateAvailable && (
-        <div className="card flex items-center justify-between gap-3 bg-amber-50/95 border-amber-300">
+        <div className="card flex items-center justify-between gap-3 bg-amber-500/15 border-amber-400/35">
           <div className="flex items-center gap-3">
-            <Sparkles className="w-5 h-5 text-amber-800 shrink-0" />
+            <Sparkles className="w-5 h-5 text-amber-300 shrink-0" />
             <div>
-              <div className="font-bold text-sm text-amber-950">New version available</div>
-              <div className="text-xs text-amber-900">
+              <div className="font-bold text-sm text-amber-200">New version available</div>
+              <div className="text-xs text-amber-100/80">
                 Refresh to load the latest JSS Enterprises POS update.
               </div>
             </div>
@@ -80,7 +80,7 @@ export default function SettingsPage() {
           <h3 className="font-display font-bold text-base m-0">
             Edit Company or Item Name
           </h3>
-          <p className="text-xs text-[#52525B] m-0">
+          <p className="text-xs text-[#FAFAFA]/70 m-0">
             Fix spelling across all variants without touching code.
           </p>
           <div className="grid grid-cols-2 gap-2">

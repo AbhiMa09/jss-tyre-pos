@@ -105,7 +105,7 @@ export default function Users() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="font-bold text-base">{x.name}</div>
-                  <div className="text-xs text-[#52525B]">{x.email}</div>
+                  <div className="text-xs text-[#FAFAFA]/70">{x.email}</div>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   {M ? (
@@ -150,12 +150,12 @@ export default function Users() {
                         key={perm}
                         type="button"
                         onClick={() => togglePerm(x, perm)}
-                        className="min-h-[48px] px-3.5 rounded-2xl bg-white/70 border border-black/10 flex items-center justify-between text-sm"
+                        className="min-h-[48px] px-3.5 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-between text-sm"
                       >
                         <span className="font-medium">{label}</span>
                         <span
                           className={`w-11 h-6 rounded-full p-0.5 transition ${
-                            on ? "bg-[var(--theme-primary-container)]" : "bg-black/20"
+                            on ? "bg-[var(--theme-primary-container)]" : "bg-white/20"
                           }`}
                         >
                           <span

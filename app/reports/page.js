@@ -26,7 +26,7 @@ export default function ReportsPage() {
         <h2>Reports</h2>
         <div className="flex items-center gap-2 flex-wrap">
           <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-          <span className="text-xs text-[#52525B]">to</span>
+          <span className="text-xs text-[#FAFAFA]/70">to</span>
           <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
         </div>
       </div>
@@ -37,23 +37,23 @@ export default function ReportsPage() {
         <>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="card">
-              <div className="text-xs font-semibold uppercase text-[#52525B]">Sales</div>
+              <div className="text-xs font-semibold uppercase text-[#FAFAFA]/70">Sales</div>
               <div className="font-display font-extrabold text-2xl tabular">{d.count}</div>
             </div>
             <div className="card">
-              <div className="text-xs font-semibold uppercase text-[#52525B]">Revenue</div>
+              <div className="text-xs font-semibold uppercase text-[#FAFAFA]/70">Revenue</div>
               <div className="font-display font-extrabold text-2xl tabular">{inr(d.total)}</div>
             </div>
             {d.showProfit && (
               <div className="card">
-                <div className="text-xs font-semibold uppercase text-[#52525B]">Profit</div>
-                <div className="font-display font-extrabold text-2xl text-green-700 tabular">
+                <div className="text-xs font-semibold uppercase text-[#FAFAFA]/70">Profit</div>
+                <div className="font-display font-extrabold text-2xl text-green-400 tabular">
                   {inr(d.profit)}
                 </div>
               </div>
             )}
             <div className="card">
-              <div className="text-xs font-semibold uppercase text-[#52525B]">Wholesale</div>
+              <div className="text-xs font-semibold uppercase text-[#FAFAFA]/70">Wholesale</div>
               <div className="font-display font-extrabold text-2xl tabular">
                 {inr(d.kinds.wholesale)}
               </div>
@@ -76,7 +76,7 @@ export default function ReportsPage() {
                 <tbody>
                   {d.sales.map((s) => (
                     <tr key={s._id}>
-                      <td className="text-xs text-[#52525B]">
+                      <td className="text-xs text-[#FAFAFA]/70">
                         {new Date(s.createdAt).toLocaleString("en-IN")}
                       </td>
                       <td className="capitalize text-xs font-semibold">{s.kind}</td>

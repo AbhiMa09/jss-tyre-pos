@@ -30,7 +30,7 @@ export default function DuesPage() {
       <div className="top">
         <h2>Dues</h2>
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#52525B]" />
+          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#FAFAFA]/70" />
           <input
             className="w-full pl-10"
             placeholder="Search customer name or phone"
@@ -40,12 +40,12 @@ export default function DuesPage() {
         </div>
       </div>
 
-      <div className="card flex items-center justify-between bg-amber-50/90 border-amber-200">
+      <div className="card flex items-center justify-between bg-amber-500/15 border-amber-400/35">
         <div>
-          <div className="text-xs font-semibold uppercase tracking-wide text-amber-900">
+          <div className="text-xs font-semibold uppercase tracking-wide text-amber-200">
             Total Outstanding Dues
           </div>
-          <div className="font-display font-extrabold text-3xl text-amber-900 tabular mt-0.5">
+          <div className="font-display font-extrabold text-3xl text-amber-200 tabular mt-0.5">
             {inr(totalDues)}
           </div>
         </div>
@@ -54,7 +54,7 @@ export default function DuesPage() {
 
       <div className="grid gap-2.5">
         {!loading && list.length === 0 && (
-          <div className="card text-center py-8 text-[#52525B]">
+          <div className="card text-center py-8 text-[#FAFAFA]/70">
             No customers currently owe the shop.
           </div>
         )}
@@ -66,13 +66,13 @@ export default function DuesPage() {
           >
             <div className="min-w-0">
               <div className="font-bold text-base truncate">{c.name}</div>
-              <div className="text-xs text-[#52525B]">{c.phone || "No phone"}</div>
+              <div className="text-xs text-[#FAFAFA]/70">{c.phone || "No phone"}</div>
             </div>
             <div className="flex items-center gap-2">
-              <span className="font-display font-extrabold text-lg text-amber-800 tabular">
+              <span className="font-display font-extrabold text-lg text-amber-300 tabular">
                 {inr(c.totalDue)}
               </span>
-              <ChevronRight className="w-5 h-5 text-[#52525B]" />
+              <ChevronRight className="w-5 h-5 text-[#FAFAFA]/70" />
             </div>
           </Link>
         ))}
