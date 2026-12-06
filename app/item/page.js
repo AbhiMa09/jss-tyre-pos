@@ -48,7 +48,23 @@ function ItemContent() {
       </div>
 
       <div className="card">
-        <div className="tw">
+        <div className="grid grid-cols-1 gap-2.5 md:hidden">
+          {data.variants.map((v) => (
+            <div key={v._id} className="p-3 rounded-2xl bg-white/5 border border-white/10 flex flex-col gap-1.5 text-sm">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold">{v.size || "Standard"}</span>
+                <span className={"badge" + (v.stock <= v.reorderLevel ? " low" : "")}>{v.stock}</span>
+              </div>
+              <div className="font-mono text-xs text-[#FAFAFA]/70">{v.sku}</div>
+              <div className="flex items-center justify-between text-xs pt-1 border-t border-white/10 tabular">
+                <span>Retail: <b>{inr(v.price)}</b></span>
+                <span>Wholesale: <b>{inr(v.wholesale > 0 ? v.wholesale : v.price)}</b></span>
+                {showCost && <span>Cost: <b>{inr(v.cost)}</b></span>}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="hidden md:block overflow-x-auto">
           <table>
             <thead>
               <tr>
