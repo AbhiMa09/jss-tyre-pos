@@ -41,7 +41,7 @@ function ItemContent() {
         </button>
         <div>
           <h2 className="font-display font-bold text-2xl m-0">{name}</h2>
-          <div className="text-xs text-[#52525B]">
+          <div className="text-xs text-[#FAFAFA]/70">
             {master} · {brand} · {data.variants.length} variants
           </div>
         </div>
@@ -64,12 +64,12 @@ function ItemContent() {
               {data.variants.map((v) => (
                 <tr key={v._id}>
                   <td className="font-semibold">{v.size || "Standard"}</td>
-                  <td className="font-mono text-xs text-[#52525B]">{v.sku}</td>
+                  <td className="font-mono text-xs text-[#FAFAFA]/70">{v.sku}</td>
                   <td className="tabular font-bold">{inr(v.price)}</td>
                   <td className="tabular">
                     {inr(v.wholesale > 0 ? v.wholesale : v.price)}
                   </td>
-                  {showCost && <td className="tabular text-[#52525B]">{inr(v.cost)}</td>}
+                  {showCost && <td className="tabular text-[#FAFAFA]/70">{inr(v.cost)}</td>}
                   <td>
                     <span className={"badge" + (v.stock <= v.reorderLevel ? " low" : "")}>
                       {v.stock}

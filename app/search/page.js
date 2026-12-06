@@ -25,7 +25,7 @@ export default function SearchPage() {
       <div className="top">
         <h2>Search</h2>
         <div className="relative flex-1 min-w-[220px]">
-          <SearchIcon className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#52525B]" />
+          <SearchIcon className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#FAFAFA]/60" />
           <input
             className="w-full pl-10"
             autoFocus
@@ -36,7 +36,7 @@ export default function SearchPage() {
         </div>
       </div>
 
-      <div className="text-xs font-semibold text-[#52525B] tabular">
+      <div className="text-xs font-semibold text-[#FAFAFA]/70 tabular">
         {d.total} matching variants
       </div>
 
@@ -56,7 +56,7 @@ export default function SearchPage() {
             />
             <div className="min-w-0 flex-1">
               <div className="font-bold text-sm truncate">{p.name}</div>
-              <div className="text-xs text-[#52525B] truncate">
+              <div className="text-xs text-[#FAFAFA]/70 truncate">
                 {p.master} · {p.brand} · {p.size}
               </div>
             </div>

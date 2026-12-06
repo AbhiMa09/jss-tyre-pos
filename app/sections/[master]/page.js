@@ -29,7 +29,7 @@ export default function SectionDetailPage() {
         </Link>
         <div>
           <h2 className="font-display font-bold text-2xl m-0">{masterName}</h2>
-          <div className="text-xs text-[#52525B] tabular">{items.length} items</div>
+          <div className="text-xs text-[#FAFAFA]/70 tabular">{items.length} items</div>
         </div>
       </div>
 
@@ -44,13 +44,13 @@ export default function SectionDetailPage() {
           >
             <div className="min-w-0">
               <div className="font-bold text-sm truncate">{it.name}</div>
-              <div className="text-xs text-[#52525B] truncate">
+              <div className="text-xs text-[#FAFAFA]/70 truncate">
                 {it.brand} · {it.variants} variants · {it.stock} left
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <span className="font-bold text-sm tabular">{inr(it.minPrice)}</span>
-              <ChevronRight className="w-5 h-5 text-[#52525B]" />
+              <ChevronRight className="w-5 h-5 text-[#FAFAFA]/70" />
             </div>
           </Link>
         ))}

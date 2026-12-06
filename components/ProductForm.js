@@ -129,45 +129,45 @@ export default function ProductForm({ id }) {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="grid gap-1 text-xs font-semibold text-[#52525B]">
+          <label className="grid gap-1 text-xs font-semibold text-[#FAFAFA]/75">
             Section (Master)
             <input required placeholder="e.g. Tyres, Patches" value={f.master} onChange={(e) => setF({ ...f, master: e.target.value })} />
           </label>
-          <label className="grid gap-1 text-xs font-semibold text-[#52525B]">
+          <label className="grid gap-1 text-xs font-semibold text-[#FAFAFA]/75">
             Company (Brand)
             <input required placeholder="e.g. TVS Eurogrip, A1" value={f.brand} onChange={(e) => setF({ ...f, brand: e.target.value })} />
           </label>
-          <label className="grid gap-1 text-xs font-semibold text-[#52525B]">
+          <label className="grid gap-1 text-xs font-semibold text-[#FAFAFA]/75">
             Item Name
             <input required placeholder="e.g. 2 Way Dye" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
           </label>
-          <label className="grid gap-1 text-xs font-semibold text-[#52525B]">
+          <label className="grid gap-1 text-xs font-semibold text-[#FAFAFA]/75">
             Variant / Size
             <input required placeholder="e.g. 90/90-12" value={f.size} onChange={(e) => setF({ ...f, size: e.target.value })} />
           </label>
-          <label className="grid gap-1 text-xs font-semibold text-[#52525B]">
+          <label className="grid gap-1 text-xs font-semibold text-[#FAFAFA]/75">
             SKU
             <input required placeholder="Unique SKU" value={f.sku} onChange={(e) => setF({ ...f, sku: e.target.value })} />
           </label>
-          <label className="grid gap-1 text-xs font-semibold text-[#52525B]">
+          <label className="grid gap-1 text-xs font-semibold text-[#FAFAFA]/75">
             Retail Price (₹)
             <input required type="number" inputMode="numeric" min="0" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} />
           </label>
-          <label className="grid gap-1 text-xs font-semibold text-[#52525B]">
+          <label className="grid gap-1 text-xs font-semibold text-[#FAFAFA]/75">
             Wholesale Price (₹)
             <input type="number" inputMode="numeric" min="0" placeholder="0 = use retail" value={f.wholesale} onChange={(e) => setF({ ...f, wholesale: e.target.value })} />
           </label>
           {showCost && (
-            <label className="grid gap-1 text-xs font-semibold text-[#52525B]">
+            <label className="grid gap-1 text-xs font-semibold text-[#FAFAFA]/75">
               Cost (₹)
               <input type="number" inputMode="numeric" min="0" value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value })} />
             </label>
           )}
-          <label className="grid gap-1 text-xs font-semibold text-[#52525B]">
+          <label className="grid gap-1 text-xs font-semibold text-[#FAFAFA]/75">
             Opening Stock
             <input type="number" inputMode="numeric" min="0" value={f.stock} onChange={(e) => setF({ ...f, stock: e.target.value })} />
           </label>
-          <label className="grid gap-1 text-xs font-semibold text-[#52525B]">
+          <label className="grid gap-1 text-xs font-semibold text-[#FAFAFA]/75">
             Low-Stock Alert
             <input type="number" inputMode="numeric" min="0" value={f.reorderLevel} onChange={(e) => setF({ ...f, reorderLevel: e.target.value })} />
           </label>
