@@ -79,6 +79,7 @@ function LogoChip({ size = "sm" }) {
 
 export default function Shell({ children }) {
   const [me, setMe] = useState(undefined);
+  const [loadErr, setLoadErr] = useState(false);
   const [t, setT] = useState(null);
   const [f, setF] = useState({ email: "", password: "" });
   const [showPw, setShowPw] = useState(false);
@@ -92,7 +93,19 @@ export default function Shell({ children }) {
     setTimeout(() => setT(null), 2800);
   }, []);
 
-  const load = () => api("/api/me").then(setMe).catch(() => setMe(null));
+  const load = useCallback(() => {
+    setLoadErr(false);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    fetch("/api/me", { signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((d) => setMe(d))
+      .catch((err) => {
+        if (err === 401) setMe(null);
+        else setLoadErr(true);
+      })
+      .finally(() => clearTimeout(timer));
+  }, []);
 
   useEffect(() => {
     load();
@@ -224,7 +237,27 @@ export default function Shell({ children }) {
     </div>
   );
 
-  if (me === undefined) return null;
+  if (me === undefined) {
+    return (
+      <div className="min-h-dvh w-full flex flex-col items-center justify-center px-4">
+        <div className="glass rounded-[28px] p-6 max-w-sm w-full flex flex-col items-center gap-4 text-center">
+          <LogoChip size="lg" />
+          {loadErr ? (
+            <>
+              <p className="text-sm text-amber-200 m-0">
+                Could not connect to JSS POS. Check your connection.
+              </p>
+              <button type="button" className="btn w-full" onClick={load}>
+                Retry
+              </button>
+            </>
+          ) : (
+            <p className="text-sm text-[#FAFAFA]/80 m-0">Loading JSS Enterprises POS…</p>
+          )}
+        </div>
+      </div>
+    );
+  }
   const T = t && <div className={"toast" + (t.bad ? " bad" : "")}>{t.m}</div>;
 
   if (!me) {
