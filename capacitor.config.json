@@ -1,12 +1,32 @@
 {
   "appId": "com.jssenterprises.pos",
-  "appName": "JSS Enterprises POS",
-  "webDir": "out",
+  "appName": "JSS POS",
+  "webDir": "www",
   "server": {
     "url": "https://tyre-pos.vercel.app",
-    "cleartext": false
+    "cleartext": false,
+    "allowNavigation": [
+      "tyre-pos.vercel.app",
+      "*.vercel.app",
+      "res.cloudinary.com",
+      "api.cloudinary.com"
+    ]
   },
   "android": {
     "allowMixedContent": false
+  },
+  "plugins": {
+    "StatusBar": {
+      "overlaysWebView": true,
+      "style": "DARK"
+    },
+    "Keyboard": {
+      "resize": "body"
+    },
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#B40009",
+      "showSpinner": false
+    }
   }
 }

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">JSS POS</string>
+    <string name="title_activity_main">JSS POS</string>
+    <string name="package_name">com.jssenterprises.pos</string>
+    <string name="custom_url_scheme">com.jssenterprises.pos</string>
+</resources>

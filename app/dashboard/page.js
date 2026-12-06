@@ -20,12 +20,12 @@ export default function DashboardPage() {
   const activeMetric = d[period] || d.today;
 
   return (
-    <div className="max-w-5xl mx-auto flex flex-col gap-4">
+    <div className="w-full flex flex-col gap-4">
       {/* Period Switch: Today / Week / Month */}
       <div
         role="tablist"
         aria-label="Dashboard period"
-        className="grid grid-cols-3 p-1 rounded-full glass w-full"
+        className="grid grid-cols-3 p-1 rounded-full glass w-full max-w-md"
       >
         {[
           ["today", "Today"],
@@ -53,7 +53,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Quick Action Buttons */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-3">
         <Link href="/" className="btn">
           <ShoppingBag className="w-5 h-5" />
           <span>New sale</span>
@@ -64,10 +64,10 @@ export default function DashboardPage() {
         </Link>
       </div>
 
-      {/* Key Financial Cards */}
-      <div className="grid grid-cols-2 gap-3">
+      {/* Dashboard Cards: 1 col mobile, 2 tablet, 4 desktop */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="card flex flex-col gap-1.5">
-          <div className="text-xs font-semibold text-[#FAFAFA]/80">Sales</div>
+          <div className="text-xs font-semibold text-[#FAFAFA]/80">Sales ({period})</div>
           <div className="font-display font-bold text-2xl sm:text-3xl tabular text-[#FAFAFA]">
             {inr(activeMetric.total)}
           </div>
@@ -75,17 +75,14 @@ export default function DashboardPage() {
 
         {d.showProfit && (
           <div className="card flex flex-col gap-1.5">
-            <div className="text-xs font-semibold text-[#FAFAFA]/80">Profit</div>
+            <div className="text-xs font-semibold text-[#FAFAFA]/80">Profit ({period})</div>
             <div className="font-display font-bold text-2xl sm:text-3xl tabular text-green-400">
               {inr(activeMetric.profit)}
             </div>
           </div>
         )}
-      </div>
 
-      {/* Cash vs Online, Wholesale vs Retail, Dues */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div className="card flex flex-col gap-2">
+        <div className="card flex flex-col gap-1.5">
           <div className="text-xs font-semibold uppercase text-[#FAFAFA]/70">
             Payment Methods (Month)
           </div>
@@ -100,22 +97,6 @@ export default function DashboardPage() {
           <div className="flex justify-between text-sm text-amber-300">
             <span>Credit</span>
             <b className="tabular">{inr(d.methods.credit)}</b>
-          </div>
-        </div>
-
-        <div className="card flex flex-col gap-2">
-          <div className="text-xs font-semibold uppercase text-[#FAFAFA]/70">
-            Channel Split (Month)
-          </div>
-          <div className="flex justify-between items-center text-sm">
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--theme-accent)] text-[var(--theme-accent-ink)]">
-              Wholesale
-            </span>
-            <b className="tabular">{inr(d.kinds.wholesale)}</b>
-          </div>
-          <div className="flex justify-between text-sm">
-            <span className="text-[#FAFAFA]/80">Retail</span>
-            <b className="tabular">{inr(d.kinds.retail)}</b>
           </div>
         </div>
 
@@ -134,14 +115,27 @@ export default function DashboardPage() {
               {d.dues.count} customers owe
             </div>
           </div>
-          <Wallet className="w-7 h-7 text-amber-300" />
+          <Wallet className="w-7 h-7 text-amber-300 shrink-0" />
         </Link>
       </div>
 
-      {/* Stock per Master */}
+      {/* Stock per Master: card list on mobile, real table from md up */}
       <div className="card">
-        <h3 className="font-display font-bold text-base m-0 mb-2">Stock per Master</h3>
-        <div className="tw">
+        <h3 className="font-display font-bold text-base m-0 mb-3">Stock per Master</h3>
+        <div className="grid grid-cols-1 gap-2 md:hidden">
+          {d.masters.map((m) => (
+            <div
+              key={m.master}
+              className="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between text-sm"
+            >
+              <span className="font-semibold">{m.master}</span>
+              <span className="tabular text-xs text-[#FAFAFA]/80">
+                In {m.in} · Sold {m.sold} · <b className="text-[#FAFAFA]">Left {m.left}</b>
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="hidden md:block overflow-x-auto">
           <table>
             <thead>
               <tr>
@@ -176,7 +170,7 @@ export default function DashboardPage() {
         {!d.lowStock.length && (
           <p className="text-sm text-[#FAFAFA]/70 m-0">All items are above reorder level.</p>
         )}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
           {d.lowStock.map((p) => (
             <div
               key={p._id}
@@ -188,7 +182,7 @@ export default function DashboardPage() {
                   {p.brand} · {p.size}
                 </div>
               </div>
-              <span className="badge low tabular">{p.stock} left</span>
+              <span className="badge low tabular shrink-0">{p.stock} left</span>
             </div>
           ))}
         </div>

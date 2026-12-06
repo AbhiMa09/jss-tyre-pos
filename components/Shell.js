@@ -103,6 +103,22 @@ export default function Shell({ children }) {
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
+    if (window.Capacitor?.isNativePlatform?.()) {
+      import("@capacitor/status-bar")
+        .then(({ StatusBar, Style }) => {
+          StatusBar.setOverlaysWebView({ overlay: true });
+          StatusBar.setStyle({ style: Style.Dark });
+        })
+        .catch(() => {});
+      import("@capacitor/app")
+        .then(({ App }) => {
+          App.addListener("backButton", ({ canGoBack }) => {
+            if (canGoBack) window.history.back();
+            else App.exitApp();
+          });
+        })
+        .catch(() => {});
+    }
   }, []);
 
   useEffect(() => {
@@ -213,7 +229,7 @@ export default function Shell({ children }) {
 
   if (!me) {
     return (
-      <div className="min-h-[100dvh] flex flex-col justify-center max-w-[412px] mx-auto px-4 py-8">
+      <div className="min-h-dvh w-full flex flex-col justify-center items-center px-4 py-8">
         <button
           type="button"
           onClick={() => setThemeOpen(true)}
@@ -223,7 +239,7 @@ export default function Shell({ children }) {
           <span>Theme</span>
         </button>
 
-        <main className="glass rounded-[28px] p-6 flex flex-col gap-6">
+        <main className="glass w-full max-w-[412px] rounded-[28px] p-6 flex flex-col gap-6">
           <div className="flex flex-col items-center gap-3 text-center">
             <LogoChip size="lg" />
             <div className="flex flex-col gap-1">
@@ -287,9 +303,9 @@ export default function Shell({ children }) {
 
   return (
     <C.Provider value={{ me, toast }}>
-      <div className="min-h-[100dvh] md:grid md:grid-cols-[248px_1fr]">
-        {/* Desktop Sidebar */}
-        <aside className="hidden md:flex flex-col gap-2 p-4 sticky top-0 h-[100dvh] glass-strong border-r border-white/15">
+      <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
+        {/* Desktop Sidebar (>=1024px) */}
+        <aside className="hidden lg:flex flex-col gap-2 p-4 sticky top-0 h-dvh glass-strong border-r border-white/15">
           <div className="flex items-center justify-between mb-3">
             <LogoChip />
             <span className="px-2.5 py-1 rounded-full bg-[var(--theme-accent)] text-[var(--theme-accent-ink)] text-xs font-bold capitalize">
@@ -342,8 +358,8 @@ export default function Shell({ children }) {
           </div>
         </aside>
 
-        {/* Mobile Frosted Top Header */}
-        <header className="md:hidden sticky top-0 z-30 glass-strong border-b border-white/15 px-4 py-2.5 pt-[calc(10px+env(safe-area-inset-top,0px))] flex items-center justify-between gap-3">
+        {/* Mobile Frosted Top Header (<1024px) */}
+        <header className="lg:hidden sticky top-0 z-30 glass-strong border-b border-white/15 px-4 py-2.5 pt-[calc(10px+env(safe-area-inset-top,0px))] flex items-center justify-between gap-3">
           <LogoChip />
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-1 rounded-full bg-[var(--theme-accent)] text-[var(--theme-accent-ink)] text-xs font-bold capitalize">
@@ -369,12 +385,12 @@ export default function Shell({ children }) {
         </header>
 
         {/* Main Content */}
-        <main className="p-4 md:p-6 pb-[calc(92px+env(safe-area-inset-bottom,0px))] md:pb-6 min-w-0">
+        <main className="w-full max-w-screen-2xl mx-auto px-4 md:px-6 lg:px-8 py-4 lg:py-6 pb-[calc(96px+env(safe-area-inset-bottom,0px))] lg:pb-6 min-w-0">
           {children}
         </main>
 
-        {/* Mobile Bottom Navigation */}
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 glass-strong border-t border-white/15 px-2 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom,0px))] flex items-center justify-around gap-1">
+        {/* Mobile Bottom Navigation (<1024px) */}
+        <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 glass-strong border-t border-white/15 px-2 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom,0px))] flex items-center justify-around gap-1">
           {botNav.map(({ href, label, Icon }) => {
             const active = path === href;
             return (

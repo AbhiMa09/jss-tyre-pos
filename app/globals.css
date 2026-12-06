@@ -211,54 +211,6 @@ select:focus {
   border-color: var(--theme-accent);
 }
 
-.pos {
-  display: grid;
-  grid-template-columns: 1fr 340px;
-  gap: 16px;
-  align-items: start;
-}
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
-  gap: 12px;
-}
-.p {
-  background: rgba(28, 28, 32, 0.75);
-  backdrop-filter: blur(20px);
-  border: 1px solid rgba(250, 250, 250, 0.2);
-  border-radius: 20px;
-  padding: 10px;
-  cursor: pointer;
-  transition: border-color 0.15s ease, transform 0.12s ease;
-}
-.p:active {
-  transform: scale(0.98);
-}
-.p.out {
-  opacity: 0.45;
-  pointer-events: none;
-}
-.p img {
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  border-radius: 14px;
-  background: #232329;
-}
-.p b {
-  display: block;
-  margin-top: 8px;
-}
-.p small {
-  color: var(--mut);
-}
-
-.row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
 .badge {
   font-size: 12px;
   font-weight: 600;
@@ -270,51 +222,6 @@ select:focus {
 .badge.low {
   background: var(--warn-bg);
   color: var(--warn-ink);
-}
-
-.cart {
-  position: sticky;
-  top: 16px;
-}
-.ci {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 14px;
-}
-.ci span.n {
-  flex: 1;
-}
-.q {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.q button {
-  width: 36px;
-  height: 36px;
-  border-radius: 9999px;
-  border: 1px solid var(--line);
-  background: rgba(9, 9, 11, 0.8);
-  color: #FAFAFA;
-  cursor: pointer;
-  font-size: 16px;
-  font-weight: 600;
-}
-.tot {
-  font-family: var(--font-display), system-ui, sans-serif;
-  font-size: 24px;
-  font-weight: 800;
-  margin: 12px 0;
-  font-variant-numeric: tabular-nums;
-}
-.pay {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin-bottom: 10px;
 }
 
 table {
@@ -340,21 +247,6 @@ td img {
   object-fit: cover;
   background: #232329;
 }
-.tw {
-  overflow-x: auto;
-}
-.form {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 10px;
-  margin-bottom: 14px;
-}
-.form label {
-  display: grid;
-  gap: 4px;
-  font-size: 12px;
-  color: var(--mut);
-}
 
 .toast {
   position: fixed;
@@ -374,13 +266,4 @@ td img {
   background: var(--warn-bg);
   color: var(--warn-ink);
   border: 1px solid #F59E0B;
-}
-
-@media (max-width: 860px) {
-  .pos {
-    grid-template-columns: 1fr;
-  }
-  .cart {
-    position: static;
-  }
 }
