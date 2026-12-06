@@ -234,7 +234,7 @@ export default function POS() {
   );
 
   return (
-    <div className="lg:grid lg:grid-cols-[1fr_360px] lg:gap-6 lg:items-start">
+    <div className="lg:grid lg:grid-cols-[1fr_320px] xl:grid-cols-[1fr_360px] lg:gap-5 lg:items-start">
       <div className="min-w-0">
         <div className="top">
           <h2>Sell</h2>
@@ -300,12 +300,29 @@ export default function POS() {
                 !p.stock ? "opacity-45 pointer-events-none" : ""
               }`}
             >
-              <img
-                src={p.image}
-                alt=""
-                loading="lazy"
-                className="w-full aspect-square object-cover rounded-[14px] bg-[#232329]"
-              />
+              {p.image && !p.image.includes("placehold.co") ? (
+                <img
+                  src={p.image}
+                  alt=""
+                  loading="lazy"
+                  className="w-full aspect-square object-cover rounded-[14px] bg-[#232329]"
+                />
+              ) : (
+                <div
+                  className="w-full aspect-square rounded-[14px] p-3 flex flex-col justify-between border border-white/15"
+                  style={{
+                    background:
+                      "linear-gradient(145deg, var(--theme-primary) 0%, #1C1C20 100%)",
+                  }}
+                >
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--theme-accent)] truncate">
+                    {p.brand}
+                  </span>
+                  <span className="font-display font-bold text-sm leading-snug text-[#FAFAFA] line-clamp-3">
+                    {p.name}
+                  </span>
+                </div>
+              )}
               <b className="text-sm leading-snug line-clamp-2">{p.name}</b>
               <small className="text-xs text-[#FAFAFA]/70 truncate">
                 {p.brand} · {p.size}

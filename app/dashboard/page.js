@@ -21,6 +21,9 @@ export default function DashboardPage() {
 
   return (
     <div className="w-full flex flex-col gap-4">
+      <div className="top mb-0">
+        <h2>Dashboard</h2>
+      </div>
       {/* Period Switch: Today / Week / Month */}
       <div
         role="tablist"
@@ -84,19 +87,19 @@ export default function DashboardPage() {
 
         <div className="card flex flex-col gap-1.5">
           <div className="text-xs font-semibold uppercase text-[#FAFAFA]/70">
-            Payment Methods (Month)
+            Payment Methods ({period})
           </div>
           <div className="flex justify-between text-sm">
             <span className="text-[#FAFAFA]/80">Cash</span>
-            <b className="tabular">{inr(d.methods.cash)}</b>
+            <b className="tabular">{inr(activeMetric.cash)}</b>
           </div>
           <div className="flex justify-between text-sm">
             <span className="text-[#FAFAFA]/80">Online</span>
-            <b className="tabular">{inr(d.methods.online)}</b>
+            <b className="tabular">{inr(activeMetric.online)}</b>
           </div>
           <div className="flex justify-between text-sm text-amber-300">
             <span>Credit</span>
-            <b className="tabular">{inr(d.methods.credit)}</b>
+            <b className="tabular">{inr(activeMetric.credit)}</b>
           </div>
         </div>
 

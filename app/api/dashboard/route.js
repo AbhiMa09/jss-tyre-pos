@@ -29,15 +29,21 @@ export async function GET() {
   const sumPeriod = (since) => {
     let total = 0;
     let profit = 0;
+    let cash = 0;
+    let online = 0;
+    let credit = 0;
     for (const s of sales) {
       if (new Date(s.createdAt) < since) continue;
       total += s.total || 0;
+      if (s.method === "cash") cash += s.total || 0;
+      else if (s.method === "online") online += s.total || 0;
+      else credit += s.total || 0;
       if (showProfit) {
         const cost = (s.items || []).reduce((c, it) => c + (it.cost || 0) * (it.qty || 0), 0);
         profit += (s.total || 0) - cost;
       }
     }
-    return showProfit ? { total, profit } : { total };
+    return showProfit ? { total, profit, cash, online, credit } : { total, cash, online, credit };
   };
 
   let cash = 0;

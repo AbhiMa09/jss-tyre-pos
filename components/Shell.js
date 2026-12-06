@@ -8,6 +8,7 @@ import {
   Search,
   Wallet,
   MoreHorizontal,
+  Layers,
   Package,
   Boxes,
   BarChart3,
@@ -46,20 +47,21 @@ const THEMES = [
 ];
 
 const SIDEBAR_NAV = [
-  { href: "/", label: "Sell", perm: "sales.create", Icon: ShoppingBag },
   { href: "/dashboard", label: "Dashboard", perm: "reports.read", Icon: LayoutDashboard },
+  { href: "/", label: "Sell", perm: "sales.create", Icon: ShoppingBag },
   { href: "/search", label: "Search", perm: "products.read", Icon: Search },
-  { href: "/dues", label: "Dues", perm: "dues.read", Icon: Wallet },
   { href: "/products", label: "Products", perm: "products.read", Icon: Package },
+  { href: "/sections", label: "Sections", perm: "products.read", Icon: Layers },
   { href: "/inventory", label: "Stock", perm: "inventory.write", Icon: Boxes },
+  { href: "/dues", label: "Dues", perm: "dues.read", Icon: Wallet },
   { href: "/reports", label: "Reports", perm: "reports.read", Icon: BarChart3 },
   { href: "/users", label: "Users", perm: "users.read", Icon: Users },
   { href: "/settings", label: "Settings", perm: "products.read", Icon: Settings },
 ];
 
 const BOTTOM_NAV = [
-  { href: "/", label: "Sell", perm: "sales.create", Icon: ShoppingBag },
   { href: "/dashboard", label: "Dashboard", perm: "reports.read", Icon: LayoutDashboard },
+  { href: "/", label: "Sell", perm: "sales.create", Icon: ShoppingBag },
   { href: "/search", label: "Search", perm: "products.read", Icon: Search },
   { href: "/dues", label: "Dues", perm: "dues.read", Icon: Wallet },
   { href: "/more", label: "More", perm: "products.read", Icon: MoreHorizontal },
@@ -336,30 +338,31 @@ export default function Shell({ children }) {
 
   return (
     <C.Provider value={{ me, toast }}>
-      <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
-        {/* Desktop Sidebar (>=1024px) */}
-        <aside className="hidden lg:flex flex-col gap-2 p-4 sticky top-0 h-dvh glass-strong border-r border-white/15">
-          <div className="flex items-center justify-between mb-3">
+      <div className="min-h-dvh lg:grid lg:grid-cols-[72px_1fr] xl:grid-cols-[248px_1fr]">
+        {/* Desktop Sidebar (72px rail at 1024-1279px, 248px at >=1280px) */}
+        <aside className="hidden lg:flex flex-col gap-2 p-2 xl:p-4 sticky top-0 h-dvh glass-strong border-r border-white/15">
+          <div className="flex items-center justify-center xl:justify-between mb-3">
             <LogoChip />
-            <span className="px-2.5 py-1 rounded-full bg-[var(--theme-accent)] text-[var(--theme-accent-ink)] text-xs font-bold capitalize">
+            <span className="hidden xl:inline-block px-2.5 py-1 rounded-full bg-[var(--theme-accent)] text-[var(--theme-accent-ink)] text-xs font-bold capitalize">
               {me.role}
             </span>
           </div>
-          <nav className="flex flex-col gap-1 flex-1 overflow-y-auto">
+          <nav className="flex flex-col gap-1 flex-1 overflow-y-auto items-center xl:items-stretch">
             {sideNav.map(({ href, label, Icon }) => {
               const active = path === href;
               return (
                 <Link
                   key={href}
                   href={href}
-                  className={`min-h-[48px] px-3.5 rounded-full flex items-center gap-3 font-semibold text-sm transition ${
+                  title={label}
+                  className={`min-h-[48px] w-12 xl:w-full xl:px-3.5 rounded-full flex items-center justify-center xl:justify-start gap-3 font-semibold text-sm transition ${
                     active
                       ? "bg-[var(--theme-primary-container)] text-white shadow-sm border border-white/20"
                       : "text-[#FAFAFA]/85 hover:bg-white/10"
                   }`}
                 >
-                  <Icon className="w-5 h-5" />
-                  <span>{label}</span>
+                  <Icon className="w-5 h-5 shrink-0" />
+                  <span className="hidden xl:inline">{label}</span>
                 </Link>
               );
             })}
@@ -368,14 +371,15 @@ export default function Shell({ children }) {
           <button
             type="button"
             onClick={() => setThemeOpen(true)}
-            className="min-h-[48px] px-3.5 rounded-full bg-white/10 border border-white/15 flex items-center gap-3 text-sm font-semibold text-[#FAFAFA]"
+            title="Theme"
+            className="min-h-[48px] w-12 xl:w-full mx-auto xl:px-3.5 rounded-full bg-white/10 border border-white/15 flex items-center justify-center xl:justify-start gap-3 text-sm font-semibold text-[#FAFAFA]"
           >
-            <Palette className="w-4 h-4" />
-            <span>Theme</span>
+            <Palette className="w-4 h-4 shrink-0" />
+            <span className="hidden xl:inline">Theme</span>
           </button>
 
-          <div className="rounded-2xl bg-white/10 border border-white/15 p-3 flex items-center justify-between gap-2">
-            <div className="min-w-0">
+          <div className="rounded-2xl bg-white/10 border border-white/15 p-2 xl:p-3 flex items-center justify-center xl:justify-between gap-2">
+            <div className="hidden xl:block min-w-0">
               <div className="font-semibold text-sm truncate text-[#FAFAFA]">{me.name}</div>
               <div className="text-xs text-[#FAFAFA]/65 capitalize">{me.role}</div>
             </div>
@@ -430,14 +434,18 @@ export default function Shell({ children }) {
               <Link
                 key={href}
                 href={href}
-                className={`flex-1 min-h-[48px] py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition ${
-                  active
-                    ? "bg-[var(--theme-primary-container)] text-white shadow-sm"
-                    : "text-[#FAFAFA]/75"
-                }`}
+                className="flex-1 min-h-[48px] py-1 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold"
               >
-                <Icon className="w-5 h-5" />
-                <span>{label}</span>
+                <span
+                  className={`w-16 h-8 rounded-full flex items-center justify-center transition ${
+                    active
+                      ? "bg-[var(--theme-primary-container)] text-white shadow-sm"
+                      : "text-[#FAFAFA]/75"
+                  }`}
+                >
+                  <Icon className="w-5 h-5" />
+                </span>
+                <span className={active ? "text-[#FAFAFA]" : "text-[#FAFAFA]/75"}>{label}</span>
               </Link>
             );
           })}

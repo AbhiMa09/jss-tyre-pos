@@ -7,7 +7,7 @@ export async function GET(req) {
   if (s.get("brand")) f.brand = s.get("brand");
   if (s.get("master")) f.master = s.get("master");
   if (s.get("low")) f.$expr = { $lte: ["$stock", "$reorderLevel"] };
-  const [items, total] = await Promise.all([Product.find(f).sort({ name: 1 }).skip((page - 1) * lim).limit(lim).lean(), Product.countDocuments(f)]);
+  const [items, total] = await Promise.all([Product.find(f).sort({ master: 1, brand: 1, size: 1 }).skip((page - 1) * lim).limit(lim).lean(), Product.countDocuments(f)]);
   if (!["owner", "manager"].includes(u.role)) items.forEach(i => delete i.cost);
   return Response.json({ items, total, pages: Math.max(1, Math.ceil(total / lim)) });
 }

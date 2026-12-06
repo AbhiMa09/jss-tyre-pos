@@ -2,7 +2,7 @@ import { chromium } from "playwright";
 import fs from "fs";
 
 const widths = [360, 412, 768, 1024, 1440];
-const base = "http://localhost:3001";
+const base = "http://localhost:3002";
 
 function checkNonBlank(buf) {
   if (buf.length < 15000) return false;
