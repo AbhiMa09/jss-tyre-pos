@@ -125,9 +125,11 @@ export default function Inventory() {
             {d.items.map((p) => (
               <tr key={p._id}>
                 <td>
-                  <b>{p.name}</b>
+                  <b>{p.size || p.name}</b>
                   <br />
-                  <small className="text-[#FAFAFA]/70 font-mono">{p.sku}</small>
+                  <small className="text-[#FAFAFA]/70">
+                    {p.name}{p.brand && p.brand !== "General" ? ` · ${p.brand}` : ""} · <span className="font-mono">{p.sku}</span>
+                  </small>
                 </td>
                 <td>
                   <span className={"badge" + (p.stock <= p.reorderLevel ? " low" : "")}>

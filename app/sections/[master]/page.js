@@ -45,11 +45,21 @@ export default function SectionDetailPage() {
             <div className="min-w-0">
               <div className="font-bold text-sm truncate">{it.name}</div>
               <div className="text-xs text-[#FAFAFA]/70 truncate">
-                {it.brand} · {it.variants} variants · {it.stock} left
+                {it.brand && it.brand !== "General" ? `${it.brand} · ` : ""}
+                {it.variants} {it.variants === 1 ? "variant" : "variants"}
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <span className="font-bold text-sm tabular">{inr(it.minPrice)}</span>
+              <div className="text-right">
+                <span className="font-bold text-sm tabular block">{it.stock} in stock</span>
+                {it.minPrice > 0 && (
+                  <span className="text-[11px] text-[#FAFAFA]/70 tabular">
+                    {it.minPrice === it.maxPrice
+                      ? inr(it.minPrice)
+                      : `${inr(it.minPrice)}–${inr(it.maxPrice)}`}
+                  </span>
+                )}
+              </div>
               <ChevronRight className="w-5 h-5 text-[#FAFAFA]/70" />
             </div>
           </Link>

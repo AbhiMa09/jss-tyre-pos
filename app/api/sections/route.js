@@ -1,6 +1,7 @@
 import db from "@/lib/db";
 import { Product } from "@/lib/models";
 import { guard } from "@/lib/rbac";
+import { masterIndex } from "@/lib/masters";
 
 export async function GET(req) {
   const { err } = await guard("products.read");
@@ -18,10 +19,15 @@ export async function GET(req) {
           stock: { $sum: "$stock" },
           image: { $first: "$image" },
           minPrice: { $min: "$price" },
+          maxPrice: { $max: "$price" },
         },
       },
-      { $sort: { "_id.brand": 1, "_id.name": 1 } },
     ]);
+    items.sort(
+      (a, b) =>
+        (a._id.brand || "").localeCompare(b._id.brand || "") ||
+        (a._id.name || "").localeCompare(b._id.name || "", undefined, { numeric: true })
+    );
     return Response.json(
       items.map((x) => ({
         brand: x._id.brand,
@@ -30,6 +36,7 @@ export async function GET(req) {
         stock: x.stock,
         image: x.image,
         minPrice: x.minPrice,
+        maxPrice: x.maxPrice,
       }))
     );
   }
@@ -42,8 +49,10 @@ export async function GET(req) {
         stock: { $sum: "$stock" },
       },
     },
-    { $sort: { _id: 1 } },
   ]);
+  sections.sort(
+    (a, b) => masterIndex(a._id) - masterIndex(b._id) || (a._id || "").localeCompare(b._id || "")
+  );
   return Response.json(
     sections.map((s) => ({
       master: s._id || "Other",

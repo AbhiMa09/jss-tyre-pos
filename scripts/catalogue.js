@@ -46,6 +46,7 @@ add("Parts", "General", "Dye", ["Mini red", "Medium red", "Mini blue", "Medium b
 add("Parts", "Omni", "Sticker", ["Tiny round", "Mini round", "Small oval", "Small round", "Medium round"]);
 ["Spray washer", "Nut/plate/cone", "Valve pin", "Tyre sealant", "Chalk", "Chalk powder", "Tyre gaiter"].forEach(n => add("Parts", "General", n));
 add("Parts", "General", "Reti flat", ["Small", "Medium", "Large"]);
+const SKU_PREFIX = { "Tubeless Kit": "TLK" };
 const n = {};
-R.forEach(r => { n[r.master] = (n[r.master] || 0) + 1; r.sku = r.master.replace(/\s/g, "").slice(0, 3).toUpperCase() + String(n[r.master]).padStart(3, "0"); r.unit = "pc"; });
+R.forEach(r => { n[r.master] = (n[r.master] || 0) + 1; const pfx = SKU_PREFIX[r.master] || r.master.replace(/\s/g, "").slice(0, 3).toUpperCase(); r.sku = pfx + String(n[r.master]).padStart(3, "0"); r.unit = "pc"; });
 module.exports = R;
