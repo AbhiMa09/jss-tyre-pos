@@ -3,7 +3,12 @@ export async function GET(req) {
   const { u, err } = await guard("products.read"); if (err) return err;
   await db();
   const s = new URL(req.url).searchParams, q = s.get("q"), page = Math.max(1, +s.get("page") || 1), lim = 24, f = {};
-  if (q) f.$and = q.trim().split(/\s+/).map(t => { const rx = new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"); return { $or: [{ name: rx }, { sku: rx }, { size: rx }, { brand: rx }, { master: rx }] }; });
+  if (q) f.$and = q.trim().split(/\s+/).map(t => {
+    const rx = new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+    const fields = [{ name: rx }, { size: rx }, { brand: rx }, { master: rx }];
+    if (!/^\d{1,2}$/.test(t)) fields.push({ sku: rx });
+    return { $or: fields };
+  });
   if (s.get("brand")) f.brand = s.get("brand");
   if (s.get("master")) f.master = s.get("master");
   if (s.get("low")) f.$expr = { $lte: ["$stock", "$reorderLevel"] };

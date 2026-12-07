@@ -52,7 +52,7 @@ export default function SearchPage() {
       </div>
 
       <div className="text-xs font-semibold text-[#FAFAFA]/70 tabular">
-        {d.total} matching variants
+        {d.total} {d.total === 1 ? "matching variant" : "matching variants"}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
