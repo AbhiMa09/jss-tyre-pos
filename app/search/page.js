@@ -85,7 +85,7 @@ export default function SearchPage() {
             <div className="min-w-0 flex-1">
               <div className="font-bold text-sm truncate">{p.size || p.name}</div>
               <div className="text-xs text-[#FAFAFA]/70 truncate">
-                {p.name}{p.brand && p.brand !== "General" ? ` · ${p.brand}` : ""}
+                {p.name}{p.brand && p.brand !== "General" && !p.name.includes(p.brand) ? ` · ${p.brand}` : ""}
               </div>
             </div>
             <div className="text-right shrink-0">

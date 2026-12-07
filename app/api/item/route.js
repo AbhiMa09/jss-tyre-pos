@@ -12,7 +12,8 @@ export async function GET(req) {
   const brand = sp.get("brand") || "";
   const name = sp.get("name") || "";
 
-  const variants = await Product.find({ master, brand, name }).sort({ size: 1 }).lean();
+  const variants = await Product.find({ master, brand, name }).lean();
+  variants.sort((a, b) => (a.size || "").localeCompare(b.size || "", undefined, { numeric: true }));
   if (!["owner", "manager"].includes(u.role)) {
     variants.forEach((v) => delete v.cost);
   }

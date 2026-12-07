@@ -332,7 +332,7 @@ export default function POS() {
               )}
               <b className="text-sm leading-snug line-clamp-2">{p.size || p.name}</b>
               <small className="text-xs text-[#FAFAFA]/70 truncate">
-                {p.name}{p.brand && p.brand !== "General" ? ` · ${p.brand}` : ""}
+                {p.name}{p.brand && p.brand !== "General" && !p.name.includes(p.brand) ? ` · ${p.brand}` : ""}
               </small>
               <div className="flex items-center justify-between gap-1 mt-auto pt-1">
                 <b className="tabular text-sm">{inr(pr(p))}</b>

@@ -1,5 +1,6 @@
 "use client";
 import { Suspense, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api, inr, useMe, useToast } from "@/components/Shell";
 import { ArrowLeft } from "lucide-react";
@@ -15,8 +16,10 @@ function ItemContent() {
   const [data, setData] = useState(null);
 
   const showCost = me && ["owner", "manager"].includes(me.role);
+  const canEdit = me?.perms?.["products.write"];
+  const canStock = me?.perms?.["inventory.write"];
 
-  useEffect(() => {
+  const load = () => {
     api(
       `/api/item?master=${encodeURIComponent(master)}&brand=${encodeURIComponent(
         brand
@@ -24,7 +27,21 @@ function ItemContent() {
     )
       .then(setData)
       .catch((e) => toast(e.message, 1));
-  }, [master, brand, name, toast]);
+  };
+
+  useEffect(() => {
+    load();
+  }, [master, brand, name]);
+
+  const restock1 = async (v) => {
+    try {
+      await api("/api/inventory", { id: v._id, delta: 1 });
+      toast("Stock updated");
+      load();
+    } catch (e) {
+      toast(e.message, 1);
+    }
+  };
 
   if (!data) return <div className="card">Loading item…</div>;
 
@@ -61,6 +78,20 @@ function ItemContent() {
                 <span>Wholesale: <b>{inr(v.wholesale > 0 ? v.wholesale : v.price)}</b></span>
                 {showCost && <span>Cost: <b>{inr(v.cost)}</b></span>}
               </div>
+              {(canStock || canEdit) && (
+                <div className="flex gap-2 pt-1">
+                  {canStock && (
+                    <button type="button" className="btn sm flex-1" onClick={() => restock1(v)}>
+                      +1 Stock
+                    </button>
+                  )}
+                  {canEdit && (
+                    <Link href={`/products/${v._id}/edit`} className="btn g sm flex-1">
+                      Edit
+                    </Link>
+                  )}
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -74,6 +105,7 @@ function ItemContent() {
                 <th>Wholesale</th>
                 {showCost && <th>Cost</th>}
                 <th>Stock</th>
+                {(canStock || canEdit) && <th></th>}
               </tr>
             </thead>
             <tbody>
@@ -91,6 +123,22 @@ function ItemContent() {
                       {v.stock}
                     </span>
                   </td>
+                  {(canStock || canEdit) && (
+                    <td className="whitespace-nowrap">
+                      <div className="flex gap-2">
+                        {canStock && (
+                          <button type="button" className="btn sm" onClick={() => restock1(v)}>
+                            +1 Stock
+                          </button>
+                        )}
+                        {canEdit && (
+                          <Link href={`/products/${v._id}/edit`} className="btn g sm">
+                            Edit
+                          </Link>
+                        )}
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

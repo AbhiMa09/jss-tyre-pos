@@ -74,7 +74,7 @@ export default function Inventory() {
               <div className="min-w-0">
                 <div className="font-bold text-sm truncate">{p.size || p.name}</div>
                 <div className="text-xs text-[#FAFAFA]/70 truncate">
-                  {p.name} · {p.sku}
+                  {p.name}{p.brand && p.brand !== "General" && !p.name.includes(p.brand) ? ` · ${p.brand}` : ""} · {p.sku}
                 </div>
               </div>
               <span className={"badge shrink-0" + (p.stock <= p.reorderLevel ? " low" : "")}>
@@ -128,7 +128,7 @@ export default function Inventory() {
                   <b>{p.size || p.name}</b>
                   <br />
                   <small className="text-[#FAFAFA]/70">
-                    {p.name}{p.brand && p.brand !== "General" ? ` · ${p.brand}` : ""} · <span className="font-mono">{p.sku}</span>
+                    {p.name}{p.brand && p.brand !== "General" && !p.name.includes(p.brand) ? ` · ${p.brand}` : ""} · <span className="font-mono">{p.sku}</span>
                   </small>
                 </td>
                 <td>
