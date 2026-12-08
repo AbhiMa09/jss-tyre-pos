@@ -15,6 +15,7 @@ export default function ProductForm({ id }) {
   const isOwner = me?.role === "owner";
   const showCost = me && ["owner", "manager"].includes(me.role);
   const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(!!id);
   const [uploading, setUploading] = useState(false);
   const [companies, setCompanies] = useState([]);
   const [customMaster, setCustomMaster] = useState(false);
@@ -57,13 +58,19 @@ export default function ProductForm({ id }) {
           image: p.image || "",
         });
       })
-      .catch((e) => toast(e.message, 1));
+      .catch((e) => toast(e.message, 1))
+      .finally(() => setLoading(false));
   }, [id, toast]);
 
   useEffect(() => {
-    if (id || f.sku) return;
-    const pfx = SKU_PREFIX[f.master] || (f.master || "PRD").replace(/\s/g, "").slice(0, 3).toUpperCase();
-    setF((prev) => ({ ...prev, sku: `${pfx}-${Math.floor(100 + Math.random() * 900)}` }));
+    if (id || !f.master || f.sku) return;
+    let cancel = false;
+    api(`/api/products?nextSku=1&master=${encodeURIComponent(f.master)}`)
+      .then((d) => {
+        if (!cancel && d?.sku) setF((prev) => (prev.sku ? prev : { ...prev, sku: d.sku }));
+      })
+      .catch(() => {});
+    return () => { cancel = true; };
   }, [id, f.master, f.sku]);
 
   const onFile = async (e) => {
@@ -120,6 +127,8 @@ export default function ProductForm({ id }) {
       setSaving(false);
     }
   };
+
+  if (loading) return <div className="card p-6 text-sm text-[#FAFAFA]/70">Loading product…</div>;
 
   return (
     <div className="max-w-2xl mx-auto grid gap-4">

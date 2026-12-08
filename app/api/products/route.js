@@ -2,7 +2,25 @@ import db from "@/lib/db"; import { Product } from "@/lib/models"; import { guar
 export async function GET(req) {
   const { u, err } = await guard("products.read"); if (err) return err;
   await db();
-  const s = new URL(req.url).searchParams, q = s.get("q"), page = Math.max(1, +s.get("page") || 1), lim = 24, f = {};
+  const s = new URL(req.url).searchParams;
+  if (s.get("nextSku")) {
+    const m = s.get("master") || "Tyre";
+    const pfx = m === "Tubeless Kit" ? "TLK" : m.replace(/\s/g, "").slice(0, 3).toUpperCase();
+    const existing = await Product.find({ sku: new RegExp(`^${pfx}\\d+$`, "i") }, { sku: 1 }).lean();
+    let max = 0;
+    for (const p of existing) {
+      const n = parseInt(p.sku.slice(pfx.length), 10);
+      if (n > max) max = n;
+    }
+    let next = max + 1;
+    let sku = `${pfx}${String(next).padStart(3, "0")}`;
+    while (await Product.exists({ sku })) {
+      next++;
+      sku = `${pfx}${String(next).padStart(3, "0")}`;
+    }
+    return Response.json({ sku });
+  }
+  const q = s.get("q"), page = Math.max(1, +s.get("page") || 1), lim = 24, f = {};
   if (q) f.$and = q.trim().split(/\s+/).map(t => {
     const rx = new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
     const fields = [{ name: rx }, { size: rx }, { brand: rx }, { master: rx }];

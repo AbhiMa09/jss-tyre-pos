@@ -57,7 +57,7 @@ export default function ProductsPage() {
                 {p.name}{p.brand && p.brand !== "General" && !p.name.includes(p.brand) ? ` · ${p.brand}` : ""} · <span className="font-mono">{p.sku}</span>
               </div>
               <div className="text-xs tabular mt-1">
-                <b>{inr(p.price)}</b> · W: {inr(p.wholesale > 0 ? p.wholesale : p.price)}
+                <b>{inr(p.price)}</b> · W: {p.wholesale > 0 ? inr(p.wholesale) : "—"}
                 {showCost ? ` · C: ${inr(p.cost)}` : ""}
               </div>
             </div>
@@ -96,7 +96,7 @@ export default function ProductsPage() {
                 </td>
                 <td className="font-mono text-xs text-[#FAFAFA]/70">{p.sku}</td>
                 <td className="tabular font-bold">{inr(p.price)}</td>
-                <td className="tabular">{inr(p.wholesale > 0 ? p.wholesale : p.price)}</td>
+                <td className="tabular">{p.wholesale > 0 ? inr(p.wholesale) : "—"}</td>
                 {showCost && <td className="tabular text-[#FAFAFA]/70">{inr(p.cost)}</td>}
                 <td>
                   <span className={"badge" + (p.stock <= p.reorderLevel ? " low" : "")}>

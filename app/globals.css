@@ -61,6 +61,10 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+html {
+  min-height: 100%;
+}
+
 body {
   margin: 0;
   background: var(--theme-grad);
