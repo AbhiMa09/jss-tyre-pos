@@ -1,10 +1,13 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
-import { api, inr, useToast } from "@/components/Shell";
+import { api, inr, useMe, useToast } from "@/components/Shell";
 import { ShoppingBag, X } from "lucide-react";
 
 export default function POS() {
+  const me = useMe();
   const toast = useToast();
+  const canDiscount = me && (["owner", "manager"].includes(me.role) || me.perms?.["sales.discount"]);
+  const isMgr = me && ["owner", "manager"].includes(me.role);
   const [q, setQ] = useState("");
   const [brand, setBrand] = useState("");
   const [brands, setBrands] = useState([]);
@@ -14,10 +17,18 @@ export default function POS() {
   const [pay, setPay] = useState("cash");
   const [mode, setMode] = useState("wholesale");
   const [paid, setPaid] = useState("");
+  const [custType, setCustType] = useState("walkin");
+  const [custSearch, setCustSearch] = useState("");
   const [customers, setCustomers] = useState([]);
   const [customerId, setCustomerId] = useState("");
   const [newCust, setNewCust] = useState({ name: "", phone: "" });
-  const [addingCust, setAddingCust] = useState(false);
+  const [dueDate, setDueDate] = useState("");
+  const [reminderDate, setReminderDate] = useState("");
+  const [discount, setDiscount] = useState("");
+  const [discountType, setDiscountType] = useState("amt");
+  const [editingPriceId, setEditingPriceId] = useState("");
+  const [charging, setCharging] = useState(false);
+  const [reqId, setReqId] = useState("");
   const [cartOpen, setCartOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
 
@@ -28,10 +39,16 @@ export default function POS() {
   }, []);
 
   useEffect(() => {
-    if (pay === "credit") {
+    if (custType === "existing") {
       api("/api/customers").then(setCustomers).catch(() => {});
     }
-  }, [pay]);
+  }, [custType]);
+
+  const istToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const addDaysIst = (dStr, n) => {
+    const [y, m, d] = dStr.split("-").map(Number);
+    return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+  };
 
   const load = useCallback(
     () =>
@@ -54,33 +71,68 @@ export default function POS() {
     }
     setCart((c) => {
       const x = { ...c };
-      n <= 0 ? delete x[p._id] : (x[p._id] = { p, qty: Math.min(n, p.stock) });
+      n <= 0 ? delete x[p._id] : (x[p._id] = { ...x[p._id], p, qty: Math.min(n, p.stock) });
       return x;
     });
   };
 
+  const lineList = (l) => l.priceList || mode;
+  const lineListPrice = (l) => {
+    const k = lineList(l);
+    return k === "wholesale" ? (l.p.wholesale > 0 ? l.p.wholesale : l.p.price) : l.p.price;
+  };
+  const linePrice = (l) => (l.customPrice !== undefined ? l.customPrice : lineListPrice(l));
   const L = Object.values(cart);
   const totalQty = L.reduce((s, l) => s + l.qty, 0);
-  const total = L.reduce((s, l) => s + pr(l.p) * l.qty, 0);
-  const paidAmt = pay === "credit" ? Math.max(0, Math.min(total, Number(paid || 0))) : total;
+  const subtotal = L.reduce((s, l) => s + linePrice(l) * l.qty, 0);
+  const discRaw = Number(discount || 0);
+  const discountAmt = discountType === "pct"
+    ? Math.round(subtotal * (Math.max(0, Math.min(100, discRaw)) / 100))
+    : Math.max(0, Math.min(subtotal, discRaw));
+  const total = Math.max(0, subtotal - discountAmt);
+  const paidNum = paid === "" ? total : Number(paid);
+  const paidValid = !Number.isNaN(paidNum) && paidNum >= 0 && paidNum <= total;
+  const paidAmt = paidValid ? paidNum : 0;
   const dueAmt = Math.max(0, total - paidAmt);
+  const effDueDate = dueDate || addDaysIst(istToday(), 7);
+  const effRemDate = reminderDate || addDaysIst(effDueDate, -1);
 
   const go = async () => {
+    if (charging) return;
+    if (!paidValid) return toast("Paid amount must be between 0 and total", 1);
+    if (dueAmt > 0) {
+      if (custType === "walkin") return toast("Select Existing or New customer when balance is due", 1);
+      if (custType === "existing" && !customerId) return toast("Select a customer", 1);
+      if (custType === "new") {
+        if (!newCust.name.trim()) return toast("Enter customer name", 1);
+        if (!newCust.phone.trim()) return toast("Phone is required when balance is due", 1);
+      }
+      if (effRemDate > effDueDate) return toast("Reminder date cannot be after due date", 1);
+    }
+    const idemp = reqId || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    setReqId(idemp);
+    setCharging(true);
     try {
       const body = {
-        items: L.map((l) => ({ id: l.p._id, name: l.p.name, qty: l.qty })),
+        items: L.map((l) => ({
+          id: l.p._id,
+          name: l.p.name,
+          qty: l.qty,
+          priceList: lineList(l),
+          ...(l.customPrice !== undefined ? { price: l.customPrice } : {}),
+        })),
         method: pay,
         type: mode,
         paid: paidAmt,
+        discount: discountAmt,
+        discountType: "amt",
+        requestId: idemp,
       };
-      if (pay === "credit" && dueAmt > 0) {
-        if (addingCust) {
-          if (!newCust.name.trim()) return toast("Enter customer name", 1);
-          body.newCustomer = newCust;
-        } else {
-          if (!customerId) return toast("Select a customer for credit", 1);
-          body.customerId = customerId;
-        }
+      if (custType === "existing" && customerId) body.customerId = customerId;
+      if (custType === "new" && newCust.name.trim()) body.newCustomer = newCust;
+      if (dueAmt > 0) {
+        body.dueDate = effDueDate;
+        body.reminderDate = effRemDate;
       }
       const j = await api("/api/sales", body);
       if (typeof window !== "undefined" && window.Capacitor?.isNativePlatform?.()) {
@@ -91,140 +143,336 @@ export default function POS() {
           .catch(() => {});
       }
       toast(
-        j.due > 0
-          ? `Credit sale · Paid ${inr(j.paid)} · Due ${inr(j.due)}`
-          : `Sale complete · ${inr(j.total)}`
+        (j.billNumber ? `${j.billNumber} · ` : "") +
+          (j.due > 0
+            ? `Sale saved · Paid ${inr(j.paid)} · Due ${inr(j.due)}`
+            : `Sale complete · ${inr(j.total)}`)
       );
       setCart({});
       setPaid("");
+      setDiscount("");
+      setEditingPriceId("");
+      setCustType("walkin");
+      setCustomerId("");
+      setCustSearch("");
       setNewCust({ name: "", phone: "" });
-      setAddingCust(false);
+      setDueDate("");
+      setReminderDate("");
+      setReqId("");
       setCartOpen(false);
       load();
     } catch (e) {
       toast(e.message, 1);
+    } finally {
+      setCharging(false);
     }
   };
 
   const CartBody = (
     <>
       {!L.length && <p className="text-sm text-[#FAFAFA]/70 m-0">Tap an item to add it.</p>}
-      {L.map((l) => (
+      {L.map((l) => {
+        const listK = lineList(l);
+        const listP = lineListPrice(l);
+        const curP = linePrice(l);
+        const changed = curP !== listP;
+        const pct = listP > 0 ? Math.round(((curP - listP) / listP) * 100) : 0;
+        const belowCost = isMgr && l.p.cost > 0 && curP < l.p.cost;
+        return (
         <div
           key={l.p._id}
-          className="flex items-center gap-2 py-2.5 border-b border-white/15 text-sm"
+          className="grid gap-1.5 py-2.5 border-b border-white/15 text-sm"
         >
-          <span className="flex-1 min-w-0">
-            <span className="block font-semibold truncate">{l.p.name}</span>
-            <small className="tabular text-[#FAFAFA]/70">{inr(pr(l.p))}</small>
-          </span>
-          <span className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => set(l.p, l.qty - 1)}
-              className="w-9 h-9 rounded-full border border-white/20 bg-black/50 text-[#FAFAFA] font-bold"
-            >
-              −
-            </button>
-            <span className="tabular font-semibold w-6 text-center">{l.qty}</span>
-            <button
-              type="button"
-              onClick={() => set(l.p, l.qty + 1)}
-              className="w-9 h-9 rounded-full border border-white/20 bg-black/50 text-[#FAFAFA] font-bold"
-            >
-              +
-            </button>
-          </span>
-          <b className="tabular">{inr(pr(l.p) * l.qty)}</b>
+          <div className="flex items-center gap-2">
+            <span className="flex-1 min-w-0">
+              <span className="flex items-center gap-1.5">
+                <span className="font-semibold truncate">{l.p.name}</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCart((c) => ({
+                      ...c,
+                      [l.p._id]: { ...c[l.p._id], priceList: listK === "wholesale" ? "retail" : "wholesale" },
+                    }))
+                  }
+                  className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-white/15 text-[#FAFAFA] shrink-0"
+                >
+                  {listK === "wholesale" ? "W" : "R"}
+                </button>
+              </span>
+              <span className="flex flex-wrap items-center gap-1.5 text-xs">
+                {changed && <span className="line-through text-[#FAFAFA]/50 tabular">{inr(listP)}</span>}
+                <button
+                  type="button"
+                  disabled={!canDiscount}
+                  onClick={() => setEditingPriceId(editingPriceId === l.p._id ? "" : l.p._id)}
+                  className={"tabular " + (canDiscount ? "underline text-[#FFD60A]" : "text-[#FAFAFA]/70")}
+                >
+                  {inr(curP)}
+                </button>
+                {changed && (
+                  <span className="text-[11px] font-bold text-amber-300 tabular">
+                    {pct > 0 ? `+${pct}%` : `${pct}%`}
+                  </span>
+                )}
+              </span>
+            </span>
+            <span className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => set(l.p, l.qty - 1)}
+                className="w-9 h-9 rounded-full border border-white/20 bg-black/50 text-[#FAFAFA] font-bold"
+              >
+                −
+              </button>
+              <span className="tabular font-semibold w-6 text-center">{l.qty}</span>
+              <button
+                type="button"
+                onClick={() => set(l.p, l.qty + 1)}
+                className="w-9 h-9 rounded-full border border-white/20 bg-black/50 text-[#FAFAFA] font-bold"
+              >
+                +
+              </button>
+            </span>
+            <b className="tabular">{inr(curP * l.qty)}</b>
+          </div>
+          {editingPriceId === l.p._id && canDiscount && (
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                inputMode="numeric"
+                min="0"
+                className="flex-1"
+                value={l.customPrice !== undefined ? l.customPrice : listP}
+                onChange={(e) => {
+                  const val = Math.max(0, Number(e.target.value || 0));
+                  setCart((c) => ({ ...c, [l.p._id]: { ...c[l.p._id], customPrice: val } }));
+                }}
+              />
+              <button
+                type="button"
+                className="btn g sm"
+                onClick={() => {
+                  setCart((c) => {
+                    const x = { ...c[l.p._id] };
+                    delete x.customPrice;
+                    return { ...c, [l.p._id]: x };
+                  });
+                  setEditingPriceId("");
+                }}
+              >
+                Reset
+              </button>
+            </div>
+          )}
+          {belowCost && (
+            <div className="text-xs font-semibold text-amber-300">
+              Below cost ({inr(l.p.cost)})
+            </div>
+          )}
         </div>
-      ))}
+        );
+      })}
+
+      {canDiscount && L.length > 0 && (
+        <div className="grid gap-1.5 py-2 border-b border-white/15">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#FAFAFA]/75">
+            <span>Bill discount</span>
+            <div className="flex gap-1">
+              {[["amt", "₹"], ["pct", "%"]].map(([k, lbl]) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={"btn sm " + (discountType === k ? "" : "g")}
+                  onClick={() => setDiscountType(k)}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+          </div>
+          <input
+            type="number"
+            inputMode="numeric"
+            min="0"
+            placeholder={discountType === "pct" ? "Discount %" : "Discount ₹"}
+            value={discount}
+            onChange={(e) => setDiscount(e.target.value)}
+          />
+        </div>
+      )}
 
       <div className="flex items-center justify-between font-display text-2xl font-extrabold my-3 tabular">
         <span>Total</span>
         <span>{inr(total)}</span>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 mb-3">
-        {[
-          ["cash", "Cash"],
-          ["online", "Online"],
-          ["credit", "Credit"],
-        ].map(([m, label]) => (
-          <button
-            key={m}
-            type="button"
-            className={"btn " + (pay === m ? "" : "g")}
-            onClick={() => setPay(m)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {/* Customer Step */}
+      {L.length > 0 && (
+        <div className="grid gap-2 mb-3">
+          <div className="text-xs font-semibold text-[#FAFAFA]/75">Customer</div>
+          <div className="grid grid-cols-3 gap-1.5">
+            {[
+              ["walkin", "Walk-in"],
+              ["existing", "Existing"],
+              ["new", "New"],
+            ].map(([k, lbl]) => (
+              <button
+                key={k}
+                type="button"
+                className={"btn sm " + (custType === k ? "" : "g")}
+                onClick={() => setCustType(k)}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+          {custType === "existing" && (
+            <div className="grid gap-1.5">
+              <input
+                placeholder="Search customer name or phone"
+                value={custSearch}
+                onChange={(e) => setCustSearch(e.target.value)}
+              />
+              <select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
+                <option value="">Choose customer…</option>
+                {customers
+                  .filter((c) => {
+                    const s = custSearch.trim().toLowerCase();
+                    if (!s) return true;
+                    return (c.name || "").toLowerCase().includes(s) || (c.phone || "").toLowerCase().includes(s);
+                  })
+                  .map((c) => (
+                    <option key={c._id} value={c._id}>
+                      {c.name} {c.phone ? `(${c.phone})` : ""} {c.totalDue > 0 ? `· Due ${inr(c.totalDue)}` : ""}
+                    </option>
+                  ))}
+              </select>
+            </div>
+          )}
+          {custType === "new" && (
+            <div className="grid gap-1.5">
+              <input
+                placeholder="Customer name"
+                value={newCust.name}
+                onChange={(e) => setNewCust({ ...newCust, name: e.target.value })}
+              />
+              <input
+                placeholder={dueAmt > 0 ? "Phone (required)" : "Phone (optional)"}
+                type="tel"
+                inputMode="tel"
+                value={newCust.phone}
+                onChange={(e) => setNewCust({ ...newCust, phone: e.target.value })}
+              />
+            </div>
+          )}
+        </div>
+      )}
 
-      {pay === "credit" && L.length > 0 && (
-        <div className="grid gap-2.5 mb-3 p-3 rounded-2xl bg-amber-500/15 border border-amber-400/35">
-          <label className="grid gap-1 text-xs font-semibold text-amber-200">
-            Part payment received (₹)
+      {/* Payment */}
+      {L.length > 0 && (
+        <div className="grid gap-2.5 mb-3">
+          <label className="grid gap-1 text-xs font-semibold text-[#FAFAFA]/75">
+            Paying now (₹)
             <input
               type="number"
               inputMode="numeric"
               min="0"
               max={total}
-              placeholder="0"
+              placeholder={String(total)}
               value={paid}
               onChange={(e) => setPaid(e.target.value)}
             />
           </label>
-          <div className="flex justify-between text-sm font-bold text-amber-200 tabular">
-            <span>Balance Due</span>
-            <span>{inr(dueAmt)}</span>
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              ["cash", "Cash"],
+              ["upi", "Online (UPI)"],
+            ].map(([m, label]) => (
+              <button
+                key={m}
+                type="button"
+                className={"btn sm " + (pay === m ? "" : "g")}
+                onClick={() => setPay(m)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-
           {dueAmt > 0 && (
-            <>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-amber-200">Customer</span>
-                <button
-                  type="button"
-                  className="text-xs font-bold underline text-amber-200"
-                  onClick={() => setAddingCust((v) => !v)}
-                >
-                  {addingCust ? "Select existing" : "+ New customer"}
-                </button>
+            <div className="grid gap-2 p-3 rounded-2xl bg-amber-500/15 border border-amber-400/35">
+              <div className="flex justify-between text-sm font-bold text-amber-200 tabular">
+                <span>Balance Due</span>
+                <span>{inr(dueAmt)}</span>
               </div>
-
-              {addingCust ? (
-                <div className="grid gap-2">
-                  <input
-                    placeholder="Customer name"
-                    value={newCust.name}
-                    onChange={(e) => setNewCust({ ...newCust, name: e.target.value })}
-                  />
-                  <input
-                    placeholder="Phone (optional)"
-                    type="tel"
-                    inputMode="tel"
-                    value={newCust.phone}
-                    onChange={(e) => setNewCust({ ...newCust, phone: e.target.value })}
-                  />
+              <div className="grid gap-1">
+                <span className="text-xs font-semibold text-amber-200">Due date</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {[7, 15, 30].map((d) => {
+                    const val = addDaysIst(istToday(), d);
+                    return (
+                      <button
+                        key={d}
+                        type="button"
+                        className={"btn sm " + (effDueDate === val ? "" : "g")}
+                        onClick={() => {
+                          setDueDate(val);
+                          if (effRemDate > val) setReminderDate(addDaysIst(val, -1));
+                        }}
+                      >
+                        +{d}d
+                      </button>
+                    );
+                  })}
                 </div>
-              ) : (
-                <select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
-                  <option value="">Choose customer…</option>
-                  {customers.map((c) => (
-                    <option key={c._id} value={c._id}>
-                      {c.name} {c.totalDue > 0 ? `(Due ${inr(c.totalDue)})` : ""}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </>
+                <input
+                  type="date"
+                  value={effDueDate}
+                  onChange={(e) => {
+                    setDueDate(e.target.value);
+                    if (effRemDate > e.target.value) setReminderDate(addDaysIst(e.target.value, -1));
+                  }}
+                />
+              </div>
+              <div className="grid gap-1">
+                <span className="text-xs font-semibold text-amber-200">Reminder date</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    [0, "Same day"],
+                    [-1, "1d before"],
+                    [-3, "3d before"],
+                  ].map(([off, lbl]) => {
+                    const val = addDaysIst(effDueDate, off);
+                    return (
+                      <button
+                        key={lbl}
+                        type="button"
+                        className={"btn sm " + (effRemDate === val ? "" : "g")}
+                        onClick={() => setReminderDate(val)}
+                      >
+                        {lbl}
+                      </button>
+                    );
+                  })}
+                </div>
+                <input
+                  type="date"
+                  max={effDueDate}
+                  value={effRemDate}
+                  onChange={(e) => setReminderDate(e.target.value)}
+                />
+              </div>
+            </div>
           )}
         </div>
       )}
 
-      <button className="btn w-full" disabled={!L.length} onClick={go}>
-        {pay === "credit" && dueAmt > 0 ? `Save Credit · Due ${inr(dueAmt)}` : `Charge ${inr(total)}`}
+      <button className="btn w-full" disabled={!L.length || charging} onClick={go}>
+        {charging
+          ? "Processing…"
+          : dueAmt > 0
+            ? `Charge ${inr(paidAmt)} · ${inr(dueAmt)} due`
+            : `Charge ${inr(total)}`}
       </button>
       {!!L.length && (
         <button className="btn g w-full mt-2" onClick={() => setCart({})}>
@@ -340,6 +588,7 @@ export default function POS() {
                   {p.stock ? p.stock + " left" : "Out"}
                 </span>
               </div>
+              <button type="button" className="btn sm w-full mt-1">Add</button>
             </div>
           ))}
         </div>
@@ -389,6 +638,11 @@ export default function POS() {
           onClick={() => setCartOpen(false)}
         >
           <div
+            tabIndex={0}
+            aria-label="Checkout cart"
+            aria-label="Checkout cart"
+            tabIndex={0}
+            aria-label="Checkout cart"
             className="glass w-full rounded-t-[28px] p-5 pb-[calc(20px+env(safe-area-inset-bottom,0px))] max-h-[85dvh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >

@@ -1,5 +1,5 @@
 import db from "@/lib/db";
-import { Customer, Product, Sale, StockLog } from "@/lib/models";
+import { Customer, DuePayment, Product, Sale, StockLog } from "@/lib/models";
 import { can, guard } from "@/lib/rbac";
 import { masterIndex } from "@/lib/masters";
 
@@ -15,8 +15,10 @@ export async function GET() {
   startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay());
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
-  const [sales, customers, lowStock, products, stockLogs] = await Promise.all([
-    Sale.find({ createdAt: { $gte: startOfMonth } }).lean(),
+  const [sales, duePayments, openDueSales, customers, lowStock, products, stockLogs] = await Promise.all([
+    Sale.find({ createdAt: { $gte: startOfMonth }, status: { $nin: ["void", "voided"] } }).lean(),
+    DuePayment.find({ createdAt: { $gte: startOfMonth } }).lean(),
+    Sale.find({ due: { $gt: 0 } }).select("customer customerName due dueDate reminderDate").lean(),
     Customer.find({ totalDue: { $gt: 0 } }).lean(),
     Product.find({ $expr: { $lte: ["$stock", "$reorderLevel"] } })
       .sort({ stock: 1 })
@@ -36,15 +38,47 @@ export async function GET() {
     for (const s of sales) {
       if (new Date(s.createdAt) < since) continue;
       total += s.total || 0;
-      if (s.method === "cash") cash += s.total || 0;
-      else if (s.method === "online") online += s.total || 0;
-      else credit += s.total || 0;
+      credit += s.due || 0;
+      if (Array.isArray(s.payments) && s.payments.length) {
+        for (const p of s.payments) {
+          if (new Date(p.at || s.createdAt) < since) continue;
+          if (p.method === "cash") cash += p.amount || 0;
+          else online += p.amount || 0;
+        }
+      } else if ((s.paid || 0) > 0) {
+        if (s.method === "cash") cash += s.paid || 0;
+        else online += s.paid || 0;
+      }
       if (showProfit) {
         const cost = (s.items || []).reduce((c, it) => c + (it.cost || 0) * (it.qty || 0), 0);
         profit += (s.total || 0) - cost;
       }
     }
-    return showProfit ? { total, profit, cash, online, credit } : { total, cash, online, credit };
+    for (const dp of duePayments) {
+      if (new Date(dp.createdAt) < since) continue;
+      if (dp.method === "cash") cash += dp.amount || 0;
+      else online += dp.amount || 0;
+    }
+    const collected = cash + online;
+    return showProfit ? { total, collected, profit, cash, online, credit } : { total, collected, cash, online, credit };
+  };
+
+  const todayIst = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const endOfTodayIst = new Date(`${todayIst}T23:59:59+05:30`);
+  const remByCust = new Map();
+  for (const s of openDueSales) {
+    const isDueOrRem = (s.reminderDate && new Date(s.reminderDate) <= endOfTodayIst) || (s.dueDate && new Date(s.dueDate) <= endOfTodayIst);
+    if (!isDueOrRem || !s.customer) continue;
+    const k = String(s.customer);
+    const cur = remByCust.get(k) || { _id: k, name: s.customerName || "Customer", amount: 0 };
+    cur.amount += s.due || 0;
+    remByCust.set(k, cur);
+  }
+  const remList = [...remByCust.values()].sort((a, b) => b.amount - a.amount);
+  const reminders = {
+    count: remList.length,
+    amount: remList.reduce((s, r) => s + r.amount, 0),
+    top3: remList.slice(0, 3),
   };
 
   let cash = 0;
@@ -56,8 +90,12 @@ export async function GET() {
     if (s.method === "cash") cash += s.total || 0;
     else if (s.method === "online") online += s.total || 0;
     else credit += s.total || 0;
-    if (s.kind === "wholesale") wholesale += s.total || 0;
-    else retail += s.total || 0;
+    for (const it of s.items || []) {
+      const lineAmt = (it.price || 0) * (it.qty || 0);
+      const kl = it.priceList || (s.kind === "wholesale" ? "wholesale" : "retail");
+      if (kl === "wholesale") wholesale += lineAmt;
+      else retail += lineAmt;
+    }
   }
 
   const productMasterMap = new Map();
@@ -93,6 +131,7 @@ export async function GET() {
     methods: { cash, online, credit },
     kinds: { wholesale, retail },
     dues: { total: totalDues, count: customers.length },
+    reminders,
     lowStock,
     masters: Object.values(masterStats).sort(
       (a, b) => masterIndex(a.master) - masterIndex(b.master) || a.master.localeCompare(b.master)

@@ -100,7 +100,7 @@ export default function Inventory() {
               />
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" className="btn sm" onClick={() => apply(p, 1)}>
+              <button type="button" className="btn sm min-h-[48px]" onClick={() => apply(p, 1)}>
                 + Restock
               </button>
               <button type="button" className="btn r sm" onClick={() => apply(p, -1)}>
@@ -154,7 +154,7 @@ export default function Inventory() {
                       value={c[p._id] || ""}
                       onChange={(e) => setC({ ...c, [p._id]: e.target.value })}
                     />
-                    <button type="button" className="btn sm" onClick={() => apply(p, 1)}>
+                    <button type="button" className="btn sm min-h-[48px]" onClick={() => apply(p, 1)}>
                       + Restock
                     </button>
                     <button type="button" className="btn r sm" onClick={() => apply(p, -1)}>

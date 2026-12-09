@@ -1,5 +1,5 @@
 import db from "@/lib/db";
-import { Customer } from "@/lib/models";
+import { Customer, Sale } from "@/lib/models";
 import { guard } from "@/lib/rbac";
 
 export async function GET(req) {
@@ -18,6 +18,15 @@ export async function GET(req) {
     ];
   }
   const list = await Customer.find(filter).sort({ totalDue: -1, updatedAt: -1 }).lean();
+  if (duesOnly && list.length) {
+    const ids = list.map((c) => c._id);
+    const agg = await Sale.aggregate([
+      { $match: { customer: { $in: ids }, due: { $gt: 0 }, dueDate: { $ne: null } } },
+      { $group: { _id: "$customer", earliestDueDate: { $min: "$dueDate" } } },
+    ]);
+    const map = new Map(agg.map((a) => [String(a._id), a.earliestDueDate]));
+    for (const c of list) c.earliestDueDate = map.get(String(c._id)) || null;
+  }
   return Response.json(list);
 }
 

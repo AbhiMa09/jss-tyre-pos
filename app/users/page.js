@@ -5,6 +5,7 @@ import { api, useMe, useToast } from "@/components/Shell";
 const ROLES = ["owner", "manager", "cashier", "stock"];
 const ALL_PERMS = [
   ["sales.create", "Create sales"],
+  ["sales.discount", "Edit price & discount"],
   ["sales.read", "View sales"],
   ["dues.read", "View dues"],
   ["dues.write", "Receive dues"],
@@ -17,7 +18,7 @@ const ALL_PERMS = [
 ];
 const ROLE_DEFAULTS = {
   owner: ALL_PERMS.map((p) => p[0]),
-  manager: ["products.read", "products.write", "inventory.write", "sales.create", "sales.read", "users.read", "reports.read", "dues.read", "dues.write"],
+  manager: ["products.read", "products.write", "inventory.write", "sales.create", "sales.discount", "sales.read", "users.read", "reports.read", "dues.read", "dues.write"],
   cashier: ["products.read", "sales.create", "dues.read", "dues.write"],
   stock: ["products.read", "inventory.write"],
 };

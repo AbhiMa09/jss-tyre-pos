@@ -27,7 +27,7 @@ export default function MorePage() {
   const visible = LINKS.filter((l) => me?.perms?.[l.perm]);
 
   return (
-    <div className="max-w-3xl mx-auto grid gap-4">
+    <div className="max-w-3xl mx-auto grid gap-4 pb-24 lg:pb-0">
       <div className="top">
         <h2>More</h2>
       </div>

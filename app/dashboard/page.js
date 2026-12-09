@@ -76,6 +76,12 @@ export default function DashboardPage() {
           </div>
         </div>
 
+          <div className="card flex flex-col gap-1.5">
+            <div className="text-xs font-semibold text-[#FAFAFA]/80">Collected ({period})</div>
+            <div className="font-display font-bold text-2xl sm:text-3xl tabular">
+              {inr(activeMetric.collected ?? (activeMetric.cash + activeMetric.online))}
+            </div>
+          </div>
         {d.showProfit && (
           <div className="card flex flex-col gap-1.5">
             <div className="text-xs font-semibold text-[#FAFAFA]/80">Profit ({period})</div>
@@ -98,7 +104,7 @@ export default function DashboardPage() {
             <b className="tabular">{inr(activeMetric.online)}</b>
           </div>
           <div className="flex justify-between text-sm text-amber-300">
-            <span>Credit</span>
+            <span>Credit given</span>
             <b className="tabular">{inr(activeMetric.credit)}</b>
           </div>
         </div>
@@ -120,6 +126,36 @@ export default function DashboardPage() {
           </div>
           <Wallet className="w-7 h-7 text-amber-300 shrink-0" />
         </Link>
+
+        {d.reminders && (
+          <div className="card flex flex-col gap-2 border-amber-400/40 bg-amber-500/10">
+            <div className="flex items-center justify-between">
+              <div className="text-xs font-semibold uppercase text-amber-200">
+                Reminders today and overdue
+              </div>
+              <span className="badge low">{d.reminders.count}</span>
+            </div>
+            <div className="font-display font-extrabold text-2xl text-amber-200 tabular">
+              {inr(d.reminders.amount)}
+            </div>
+            {d.reminders.top3?.length > 0 ? (
+              <div className="grid gap-1 text-xs">
+                {d.reminders.top3.map((r) => (
+                  <Link
+                    key={r._id}
+                    href={`/dues/${r._id}`}
+                    className="min-h-[44px] flex items-center justify-between py-1 border-t border-white/10 hover:text-amber-200"
+                  >
+                    <span className="truncate">{r.name}</span>
+                    <b className="tabular text-amber-200">{inr(r.amount)}</b>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <div className="text-xs text-[#FAFAFA]/70">No reminders due today</div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Stock per Master: card list on mobile, real table from md up */}

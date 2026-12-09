@@ -55,14 +55,33 @@ export default function CustomerDetailPage() {
         </div>
       </div>
 
-      <div className="card flex items-center justify-between bg-amber-500/15 border-amber-400/35">
+      <div className="card flex flex-wrap items-center justify-between gap-3 bg-amber-500/15 border-amber-400/35">
         <div>
           <div className="text-xs font-semibold uppercase text-amber-200">Current Due</div>
           <div className="font-display font-extrabold text-3xl text-amber-200 tabular">
             {inr(customer.totalDue)}
           </div>
         </div>
-        {customer.totalDue === 0 && <span className="badge">Settled</span>}
+        <div className="flex flex-wrap items-center gap-2">
+          {customer.phone && (
+            <a href={`tel:${customer.phone}`} className="btn g sm">
+              Call
+            </a>
+          )}
+          {customer.phone && customer.totalDue > 0 && (() => {
+            const open = sales.filter((s) => s.due > 0 && s.dueDate).sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
+            const dueStr = open[0]?.dueDate ? new Date(open[0].dueDate).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) : "soon";
+            const msg = `Hi ${customer.name}, reminder from JSS Enterprises: balance due is ${inr(customer.totalDue)} (due ${dueStr}).`;
+            const ph = customer.phone.replace(/\D/g, "");
+            const wa = `https://wa.me/${ph.length === 10 ? "91" + ph : ph}?text=${encodeURIComponent(msg)}`;
+            return (
+              <a href={wa} target="_blank" rel="noreferrer" className="btn sm">
+                Send reminder
+              </a>
+            );
+          })()}
+          {customer.totalDue === 0 && <span className="badge">Settled</span>}
+        </div>
       </div>
 
       {customer.totalDue > 0 && (
@@ -102,24 +121,65 @@ export default function CustomerDetailPage() {
       )}
 
       <div className="card grid gap-2">
-        <h3 className="font-display font-bold text-base m-0">Credit Sales</h3>
+        <h3 className="font-display font-bold text-base m-0">Unpaid & Credit Sales</h3>
         {!sales.length && <p className="text-sm text-[#FAFAFA]/70 m-0">No sales recorded.</p>}
-        {sales.map((s) => (
-          <div key={s._id} className="flex items-center justify-between py-2 border-t border-white/15 text-sm">
-            <div>
-              <div className="font-semibold">
-                {s.items?.length || 0} items · {s.kind}
+        {sales.map((s) => {
+          const dStr = s.dueDate ? new Date(s.dueDate).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) : "";
+          const rStr = s.reminderDate ? new Date(s.reminderDate).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) : "";
+          return (
+          <div key={s._id} className="grid gap-1.5 py-2.5 border-t border-white/15 text-sm">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="font-semibold">
+                  {s.items?.length || 0} items · {s.kind}
+                </div>
+                <div className="text-xs text-[#FAFAFA]/70">
+                  {new Date(s.createdAt).toLocaleString("en-IN")}
+                </div>
               </div>
-              <div className="text-xs text-[#FAFAFA]/70">
-                {new Date(s.createdAt).toLocaleString("en-IN")}
+              <div className="text-right tabular">
+                <div className="font-bold">{inr(s.total)} · Paid {inr(s.paid || 0)}</div>
+                {s.due > 0 && <div className="text-xs font-semibold text-amber-300">Due {inr(s.due)}</div>}
               </div>
             </div>
-            <div className="text-right tabular">
-              <div className="font-bold">{inr(s.total)}</div>
-              {s.due > 0 && <div className="text-xs font-semibold text-amber-300">Due {inr(s.due)}</div>}
-            </div>
+            {s.due > 0 && (
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#FAFAFA]/80">
+                <label className="flex items-center gap-1">
+                  Due:
+                  <input
+                    type="date"
+                    defaultValue={dStr}
+                    onBlur={async (e) => {
+                      if (!e.target.value || e.target.value === dStr) return;
+                      try {
+                        await api(`/api/customers/${id}`, { saleId: s._id, dueDate: e.target.value }, "PATCH");
+                        toast("Due date updated");
+                        load();
+                      } catch (err) { toast(err.message, 1); }
+                    }}
+                  />
+                </label>
+                <label className="flex items-center gap-1">
+                  Reminder:
+                  <input
+                    type="date"
+                    defaultValue={rStr}
+                    max={dStr || undefined}
+                    onBlur={async (e) => {
+                      if (!e.target.value || e.target.value === rStr) return;
+                      try {
+                        await api(`/api/customers/${id}`, { saleId: s._id, reminderDate: e.target.value }, "PATCH");
+                        toast("Reminder date updated");
+                        load();
+                      } catch (err) { toast(err.message, 1); }
+                    }}
+                  />
+                </label>
+              </div>
+            )}
           </div>
-        ))}
+          );
+        })}
       </div>
 
       <div className="card grid gap-2">

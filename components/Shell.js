@@ -347,7 +347,7 @@ export default function Shell({ children }) {
               {me.role}
             </span>
           </div>
-          <nav className="flex flex-col gap-1 flex-1 overflow-y-auto items-center xl:items-stretch">
+          <nav tabIndex={0} className="flex flex-col gap-1 flex-1 overflow-y-auto items-center xl:items-stretch">
             {sideNav.map(({ href, label, Icon }) => {
               const active = path === href;
               return (
@@ -362,7 +362,7 @@ export default function Shell({ children }) {
                   }`}
                 >
                   <Icon className="w-5 h-5 shrink-0" />
-                  <span className="hidden xl:inline">{label}</span>
+                  <span className="sr-only xl:not-sr-only">{label}</span>
                 </Link>
               );
             })}
@@ -386,7 +386,7 @@ export default function Shell({ children }) {
             <button
               type="button"
               onClick={out}
-              className="w-10 h-10 rounded-full flex items-center justify-center bg-white/10 text-[#FAFAFA]"
+              className="w-11 h-11 rounded-full flex items-center justify-center bg-white/10 text-[#FAFAFA]"
               title="Sign out"
               aria-label="Sign out"
             >
@@ -422,7 +422,7 @@ export default function Shell({ children }) {
         </header>
 
         {/* Main Content */}
-        <main className="w-full max-w-screen-2xl mx-auto px-4 md:px-6 lg:px-8 py-4 lg:py-6 pb-[calc(96px+env(safe-area-inset-bottom,0px))] lg:pb-6 min-w-0">
+        <main className="w-full max-w-screen-2xl mx-auto px-4 md:px-6 lg:px-8 py-4 lg:py-6 pb-[calc(140px+env(safe-area-inset-bottom,0px))] lg:pb-6 min-w-0">
           {children}
         </main>
 
