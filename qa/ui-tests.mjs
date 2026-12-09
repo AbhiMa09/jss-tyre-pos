@@ -4,8 +4,9 @@ import fs from "fs";
 import path from "path";
 
 const WIDTHS = [360, 412, 768, 1024, 1440];
-const OWNER_ROUTES = ["/", "/dashboard", "/dues", "/search", "/sections", "/inventory", "/more"];
-const CASHIER_ROUTES = ["/", "/dues", "/search", "/sections", "/more"];
+const OWNER_ROUTES = ["/", "/dashboard", "/dues", "/customers", "/search", "/sections", "/products", "/inventory", "/restocks", "/reports", "/users", "/settings", "/more"];
+const CASHIER_ROUTES = ["/", "/dues", "/customers", "/search", "/sections", "/more", "/dashboard", "/reports", "/products", "/inventory", "/restocks", "/users", "/settings"];
+const CASHIER_RESTRICTED_ROUTES = new Set(["/dashboard", "/reports", "/products", "/inventory", "/restocks", "/users", "/settings"]);
 
 export async function runUiTests(baseUrl, hhmm) {
   const results = [];
@@ -20,6 +21,7 @@ export async function runUiTests(baseUrl, hhmm) {
   const u4Offenders = [];
   const u5Offenders = [];
   const u7Offenders = [];
+  const u8Offenders = [];
   let u6Result = { status: "PASS", expected: "", actual: "" };
 
   async function loginPage(page, role) {
@@ -50,6 +52,21 @@ export async function runUiTests(baseUrl, hhmm) {
       for (const route of routes) {
         await page.goto(`${baseUrl}${route}`, { waitUntil: "domcontentloaded" });
         await page.waitForTimeout(300);
+        await page.waitForFunction(
+          () => !["Loading dashboard…", "Loading reports…", "Loading restocks…", "Loading customers…", "Loading products…"].some((text) => document.body.innerText.includes(text)),
+          { timeout: 10000 }
+        ).catch(() => {});
+
+        if (role === "cashier" && CASHIER_RESTRICTED_ROUTES.has(route)) {
+          await page.getByText("You do not have permission to view this page", { exact: true })
+            .waitFor({ state: "visible", timeout: 10000 })
+            .catch(() => {});
+          const deniedText = await page.getByText("You do not have permission to view this page", { exact: true }).isVisible().catch(() => false);
+          const backToSell = await page.getByRole("link", { name: "Back to Sell", exact: true }).isVisible().catch(() => false);
+          if (!deniedText || !backToSell) {
+            u8Offenders.push(`cashier ${route}@${width}: missing access-denied state`);
+          }
+        }
 
         // U7: blank page check
         const textLen = await page.evaluate(() => document.body.innerText.trim().length);
@@ -94,11 +111,14 @@ export async function runUiTests(baseUrl, hhmm) {
             const els = Array.from(document.querySelectorAll("main button, main a, main input"))
               .filter((el) => {
                 const r = el.getBoundingClientRect();
-                return r.width > 0 && r.height > 0 && !nav.contains(el);
+                const style = window.getComputedStyle(el);
+                return r.width > 0 && r.height > 0 && style.display !== "none" && style.visibility !== "hidden" && !nav.contains(el);
               });
             if (els.length === 0) return false;
-            const last = els[els.length - 1];
-            const lr = last.getBoundingClientRect();
+            const lr = els.reduce((lowest, el) => {
+              const rect = el.getBoundingClientRect();
+              return rect.bottom > lowest.bottom ? rect : lowest;
+            }, els[0].getBoundingClientRect());
             return lr.bottom > navRect.top + 2;
           });
           if (covered) {
@@ -149,7 +169,8 @@ export async function runUiTests(baseUrl, hhmm) {
       await page.setViewportSize({ width: 360, height: 800 });
 
       // Dues screenshot & U7 reminder card check
-      await page.goto(`${baseUrl}/dues`, { waitUntil: "networkidle" });
+      await page.goto(`${baseUrl}/dues`, { waitUntil: "domcontentloaded" });
+      await page.locator("main").waitFor({ state: "visible", timeout: 10000 }).catch(() => {});
       await page.waitForFunction(() => !document.body.innerText.includes("Loading"), { timeout: 10000 }).catch(() => {});
       await page.screenshot({ path: path.join(ssDir, `dues-${hhmm}.png`), fullPage: false });
       const duesText = await page.evaluate(() => document.body.innerText);
@@ -158,7 +179,8 @@ export async function runUiTests(baseUrl, hhmm) {
       }
 
       // Dashboard reminder card check
-      await page.goto(`${baseUrl}/dashboard`, { waitUntil: "networkidle" });
+      await page.goto(`${baseUrl}/dashboard`, { waitUntil: "domcontentloaded" });
+      await page.locator("main").waitFor({ state: "visible", timeout: 10000 }).catch(() => {});
       await page.waitForFunction(() => !document.body.innerText.includes("Loading dashboard"), { timeout: 10000 }).catch(() => {});
       const dashText = await page.evaluate(() => document.body.innerText);
       if (!/reminder|due/i.test(dashText)) {
@@ -166,14 +188,17 @@ export async function runUiTests(baseUrl, hhmm) {
       }
 
       // U6: Checkout sheet check on /
-      await page.goto(`${baseUrl}/`, { waitUntil: "networkidle" });
+      await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
+      await page.locator("main").waitFor({ state: "visible", timeout: 10000 }).catch(() => {});
       const addBtn = page.locator("button:has-text('Add')").first();
+      await addBtn.waitFor({ state: "visible", timeout: 10000 }).catch(() => {});
       if (await addBtn.isVisible({ timeout: 8000 }).catch(() => false)) {
         await addBtn.click();
         const chargeOpen = page.locator("button:has-text('Checkout')").first();
+        await chargeOpen.waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
         if (await chargeOpen.isVisible({ timeout: 5000 }).catch(() => false)) {
           await chargeOpen.click();
-          await page.waitForTimeout(400);
+          await page.getByText("Walk-in", { exact: true }).waitFor({ state: "visible", timeout: 5000 }).catch(() => {});
         }
       }
       await page.screenshot({ path: path.join(ssDir, `checkout-sheet-${hhmm}.png`), fullPage: false });
@@ -199,6 +224,13 @@ export async function runUiTests(baseUrl, hhmm) {
     status: u1Offenders.length === 0 ? "PASS" : "FAIL",
     expected: "0 routes with horizontal overflow",
     actual: u1Offenders.slice(0, 5).join("; "),
+  });
+  results.push({
+    id: "U8",
+    desc: "Cashier restricted routes render an access-denied state",
+    status: u8Offenders.length === 0 ? "PASS" : "FAIL",
+    expected: "Restricted routes show permission message and Back to Sell",
+    actual: u8Offenders.slice(0, 5).join("; "),
   });
   results.push({
     id: "U2",

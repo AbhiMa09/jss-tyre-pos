@@ -6,7 +6,7 @@ import { getQaDbUri, reseedQaDb } from "./qa-helpers.mjs";
 import { runApiTests } from "./api-tests.mjs";
 import { runUiTests } from "./ui-tests.mjs";
 
-const PORT = 3099;
+const PORT = Number(process.env.QA_PORT || 3099);
 const BASE_URL = `http://localhost:${PORT}`;
 
 function getTimestampParts() {
@@ -17,7 +17,7 @@ function getTimestampParts() {
   return { date, hhmm };
 }
 
-async function waitForServer(url, timeoutMs = 45000) {
+async function waitForServer(url, timeoutMs = 120000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     try {
@@ -50,15 +50,26 @@ async function main() {
 
   console.log(`Starting QA Next.js server on port ${PORT}...`);
   const isWin = process.platform === "win32";
-  const server = spawn(isWin ? "npx.cmd" : "npx", ["next", "dev", "-p", String(PORT)], {
+  const serverCommand = isWin ? (process.env.ComSpec || "cmd.exe") : "npm";
+  const serverArgs = isWin
+    ? ["/d", "/s", "/c", `npm.cmd exec -- next start -p ${PORT}`]
+    : ["exec", "--", "next", "start", "-p", String(PORT)];
+  const server = spawn(serverCommand, serverArgs, {
     env: { ...process.env, MONGODB_URI: uri },
     stdio: ["ignore", "pipe", "pipe"],
-    shell: isWin,
+    shell: false,
   });
+  let serverOutput = "";
+  server.stdout.on("data", (chunk) => { serverOutput += String(chunk); });
+  server.stderr.on("data", (chunk) => { serverOutput += String(chunk); });
 
   let results = [];
   try {
-    await waitForServer(BASE_URL);
+    try {
+      await waitForServer(BASE_URL);
+    } catch (error) {
+      throw new Error(`${error.message}${serverOutput ? `\n${serverOutput.trim()}` : ""}`);
+    }
     console.log("Server ready. Running 3A & 3B API tests...");
     const apiResults = await runApiTests(BASE_URL, testProducts);
     console.log("Running UI tests...");

@@ -132,9 +132,22 @@ export async function reseedQaDb(uri) {
   return { testProducts };
 }
 
+async function fetchWithRetry(url, options, attempts = 4) {
+  let lastError;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    try {
+      return await fetch(url, options);
+    } catch (error) {
+      lastError = error;
+      if (attempt < attempts - 1) await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
+    }
+  }
+  throw lastError;
+}
+
 export async function loginAs(baseUrl, role) {
   const email = `${role}@shop.com`;
-  const res = await fetch(`${baseUrl}/api/auth/login`, {
+  const res = await fetchWithRetry(`${baseUrl}/api/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password: "admin123" }),
@@ -158,7 +171,7 @@ export async function api(baseUrl, cookie, method, pathUrl, body) {
   if (body !== undefined) {
     opts.body = JSON.stringify(body);
   }
-  const res = await fetch(`${baseUrl}${pathUrl}`, opts);
+  const res = await fetchWithRetry(`${baseUrl}${pathUrl}`, opts);
   const text = await res.text();
   let json = null;
   try {

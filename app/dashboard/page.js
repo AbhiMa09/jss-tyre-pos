@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { api, inr, useToast } from "@/components/Shell";
+import { AccessDenied, api, inr, useMe, useToast } from "@/components/Shell";
 import { AlertTriangle, Boxes, ShoppingBag, Wallet } from "lucide-react";
 
 export default function DashboardPage() {
   const toast = useToast();
+  const me = useMe();
   const [d, setD] = useState(null);
   const [period, setPeriod] = useState("today");
 
@@ -14,6 +15,8 @@ export default function DashboardPage() {
       .then(setD)
       .catch((e) => toast(e.message, 1));
   }, [toast]);
+
+  if (me && (me.role === "cashier" || !me.perms?.["reports.read"])) return <AccessDenied />;
 
   if (!d) return <div className="card">Loading dashboard…</div>;
 

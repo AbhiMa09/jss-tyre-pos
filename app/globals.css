@@ -197,6 +197,16 @@ select:focus {
   padding-bottom: 6px;
   margin-bottom: 12px;
 }
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 .chip {
   padding: 10px 16px;
   min-height: 48px;

@@ -11,6 +11,7 @@ import {
   Layers,
   Package,
   Boxes,
+  ClipboardList,
   BarChart3,
   Users,
   Settings,
@@ -26,6 +27,17 @@ const C = createContext({});
 export const useMe = () => useContext(C).me;
 export const useToast = () => useContext(C).toast;
 export const inr = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
+export function AccessDenied() {
+  return (
+    <div className="min-h-[50vh] flex items-center justify-center">
+      <div className="card w-full max-w-md text-center grid gap-3">
+        <h2 className="m-0">Access denied</h2>
+        <p className="m-0 text-sm text-[#FAFAFA]/75">You do not have permission to view this page</p>
+        <Link href="/" className="btn mx-auto">Back to Sell</Link>
+      </div>
+    </div>
+  );
+}
 export const api = async (url, body, method = "POST") => {
   const r = await fetch(
     url,
@@ -53,6 +65,8 @@ const SIDEBAR_NAV = [
   { href: "/products", label: "Products", perm: "products.read", Icon: Package },
   { href: "/sections", label: "Sections", perm: "products.read", Icon: Layers },
   { href: "/inventory", label: "Stock", perm: "inventory.write", Icon: Boxes },
+  { href: "/restocks", label: "Restocks", perm: "reports.read", Icon: ClipboardList },
+  { href: "/customers", label: "Customers", anyPerm: ["dues.read", "sales.create"], Icon: Users },
   { href: "/dues", label: "Dues", perm: "dues.read", Icon: Wallet },
   { href: "/reports", label: "Reports", perm: "reports.read", Icon: BarChart3 },
   { href: "/users", label: "Users", perm: "users.read", Icon: Users },
@@ -333,7 +347,8 @@ export default function Shell({ children }) {
     );
   }
 
-  const sideNav = SIDEBAR_NAV.filter((n) => me.perms?.[n.perm]);
+  const hasNavPermission = (n) => n.anyPerm ? n.anyPerm.some((perm) => me.perms?.[perm]) : me.perms?.[n.perm];
+  const sideNav = SIDEBAR_NAV.filter(hasNavPermission);
   const botNav = BOTTOM_NAV.filter((n) => me.perms?.[n.perm]);
 
   return (
@@ -423,8 +438,9 @@ export default function Shell({ children }) {
         </header>
 
         {/* Main Content */}
-        <main className="w-full max-w-screen-2xl mx-auto px-4 md:px-6 lg:px-8 py-4 lg:py-6 pb-[calc(140px+env(safe-area-inset-bottom,0px))] lg:pb-6 min-w-0">
+        <main className="w-full max-w-screen-2xl mx-auto px-4 md:px-6 lg:px-8 py-4 lg:py-6 pb-[calc(240px+env(safe-area-inset-bottom,0px))] lg:pb-6 min-w-0">
           {children}
+          <div aria-hidden="true" className="lg:hidden h-16 pointer-events-none" />
         </main>
 
         {/* Mobile Bottom Navigation (<1024px) */}

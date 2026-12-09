@@ -9,14 +9,17 @@ import {
   Settings,
   Package,
   Boxes,
+  ClipboardList,
   ChevronRight,
 } from "lucide-react";
 
 const LINKS = [
   { href: "/sections", label: "Sections", desc: "Browse by master category", perm: "products.read", Icon: Layers },
   { href: "/dues", label: "Dues", desc: "Customers who owe the shop", perm: "dues.read", Icon: Wallet },
+  { href: "/customers", label: "Customers", desc: "Repeat garage, fleet & retail customers", anyPerm: ["dues.read", "sales.create"], Icon: Users },
   { href: "/products", label: "Products", desc: "Manage catalogue & prices", perm: "products.read", Icon: Package },
   { href: "/inventory", label: "Stock", desc: "Stock in & adjustments", perm: "inventory.write", Icon: Boxes },
+  { href: "/restocks", label: "Restocks", desc: "Incoming stock & cost history", perm: "reports.read", Icon: ClipboardList },
   { href: "/reports", label: "Reports", desc: "Sales & profit summaries", perm: "reports.read", Icon: BarChart3 },
   { href: "/users", label: "Users & Access", desc: "Roles & per-permission switches", perm: "users.read", Icon: Users },
   { href: "/settings", label: "Settings", desc: "Rename companies/items & updates", perm: "products.read", Icon: Settings },
@@ -24,7 +27,7 @@ const LINKS = [
 
 export default function MorePage() {
   const me = useMe();
-  const visible = LINKS.filter((l) => me?.perms?.[l.perm]);
+  const visible = LINKS.filter((l) => l.anyPerm ? l.anyPerm.some((perm) => me?.perms?.[perm]) : me?.perms?.[l.perm]);
 
   return (
     <div className="max-w-3xl mx-auto grid gap-4 pb-24 lg:pb-0">

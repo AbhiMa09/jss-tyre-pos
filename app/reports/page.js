@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
-import { api, inr, useMe, useToast } from "@/components/Shell";
+import Link from "next/link";
+import { AccessDenied, api, inr, useMe, useToast } from "@/components/Shell";
 
 export default function ReportsPage() {
   const me = useMe();
@@ -13,16 +14,24 @@ export default function ReportsPage() {
   const [d, setD] = useState(null);
   const [retSale, setRetSale] = useState(null);
   const [retLines, setRetLines] = useState({});
+  const [actionId, setActionId] = useState("");
 
   const voidSale = async (s) => {
-    const reason = window.prompt("Void reason:");
-    if (!reason?.trim()) return;
+    if (!window.confirm(`Void ${s.billNumber || "this sale"}? Stock will be restored and any customer due will be reduced.`)) return;
+    const reason = window.prompt("Void reason (optional):", "")?.trim() || "Voided from reports";
+    setActionId(`void:${s._id}`);
     try {
-      await api(`/api/sales/${s._id}/void`, { reason: reason.trim() });
-      toast("Sale voided");
+      const result = await api(`/api/sales/${s._id}/void`, { reason });
+      const impact = [
+        result.refundAmount ? `refund ${inr(result.refundAmount)}` : "no refund",
+        result.dueReduced ? `due reduced ${inr(result.dueReduced)}` : "no due change",
+      ].join(" · ");
+      toast(`Sale voided · ${impact}`);
       load();
     } catch (err) {
       toast(err.message, 1);
+    } finally {
+      setActionId("");
     }
   };
 
@@ -41,13 +50,16 @@ export default function ReportsPage() {
       .filter(([, v]) => Number(v.qty) > 0)
       .map(([productId, v]) => ({ productId, qty: Number(v.qty), condition: v.condition }));
     if (!items.length) return toast("Enter return quantity", 1);
+    setActionId(`return:${retSale._id}`);
     try {
-      await api(`/api/sales/${retSale._id}/return`, { items, method: "cash" });
-      toast("Return processed");
+      const result = await api(`/api/sales/${retSale._id}/return`, { items, method: "cash" });
+      toast(`Return processed · refund ${inr(result.refund)}${result.dueReduced ? ` · due reduced ${inr(result.dueReduced)}` : ""}`);
       setRetSale(null);
       load();
     } catch (err) {
       toast(err.message, 1);
+    } finally {
+      setActionId("");
     }
   };
 
@@ -61,14 +73,17 @@ export default function ReportsPage() {
     load();
   }, [load]);
 
+  if (me && !me.perms?.["reports.read"]) return <AccessDenied />;
+
   return (
     <div className="max-w-5xl mx-auto grid gap-4">
       <div className="top">
         <h2>Reports</h2>
+        <Link href="/restocks" className="btn g min-h-[48px]">Restocks</Link>
         <div className="flex items-center gap-2 flex-wrap">
-          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <input aria-label="Report start date" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
           <span className="text-xs text-[#FAFAFA]/70">to</span>
-          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          <input aria-label="Report end date" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
         </div>
       </div>
 
@@ -103,7 +118,7 @@ export default function ReportsPage() {
 
           <div className="card">
             <h3 className="font-display font-bold text-base m-0 mb-2">Recent Sales</h3>
-            <div className="tw">
+            <div className="hidden md:block tw">
               <table>
                 <thead>
                   <tr>
@@ -135,11 +150,11 @@ export default function ReportsPage() {
                       {canVoidReturn && (
                         <td className="whitespace-nowrap">
                           <div className="flex gap-1.5">
-                            <button type="button" className="btn g sm" disabled={isVoid} onClick={() => openReturn(s)}>
+                            <button type="button" className="btn g sm" disabled={isVoid || !!actionId} onClick={() => openReturn(s)}>
                               Return
                             </button>
-                            <button type="button" className="btn g sm" disabled={isVoid} onClick={() => voidSale(s)}>
-                              Void
+                            <button type="button" className="btn g sm" disabled={isVoid || !!actionId} onClick={() => voidSale(s)}>
+                              {actionId === `void:${s._id}` ? "Voiding…" : "Void"}
                             </button>
                           </div>
                         </td>
@@ -149,6 +164,34 @@ export default function ReportsPage() {
                   })}
                 </tbody>
               </table>
+            </div>
+            <div className="md:hidden grid gap-2">
+              {d.sales.map((s) => {
+                const isVoid = s.status === "void" || s.status === "voided";
+                return (
+                  <article key={s._id} className="rounded-2xl bg-white/5 border border-white/10 p-3 grid gap-2">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <div className="font-mono text-xs font-bold">{s.billNumber || "—"}</div>
+                        <div className="text-xs text-[#FAFAFA]/70">{new Date(s.createdAt).toLocaleString("en-IN")}</div>
+                      </div>
+                      <span className={`badge ${isVoid ? "low" : ""}`}>{isVoid ? "Voided" : s.due > 0 ? "Partial" : "Paid"}</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-sm">
+                      <div><span className="text-xs text-[#FAFAFA]/65">Customer</span><div className="truncate">{s.customerName || "Walk-in"}</div></div>
+                      <div><span className="text-xs text-[#FAFAFA]/65">Payment</span><div className="capitalize">{s.method || "—"}</div></div>
+                      <div><span className="text-xs text-[#FAFAFA]/65">Total</span><div className="font-bold tabular">{inr(s.total)}</div></div>
+                      <div><span className="text-xs text-[#FAFAFA]/65">Items</span><div className="tabular">{s.items?.length || 0}</div></div>
+                    </div>
+                    {canVoidReturn && (
+                      <div className="grid grid-cols-2 gap-2">
+                        <button type="button" className="btn g min-h-[48px]" disabled={isVoid || !!actionId} onClick={() => openReturn(s)}>Return</button>
+                        <button type="button" className="btn g min-h-[48px]" disabled={isVoid || !!actionId} onClick={() => voidSale(s)}>{actionId === `void:${s._id}` ? "Voiding…" : "Void"}</button>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
             </div>
           </div>
         </>
@@ -179,6 +222,7 @@ export default function ReportsPage() {
                       type="number"
                       min="0"
                       max={avail}
+                      aria-label={`Return quantity for ${it.name}`}
                       value={cur.qty}
                       onChange={(e) => setRetLines({ ...retLines, [pid]: { ...cur, qty: e.target.value } })}
                       className="w-20"

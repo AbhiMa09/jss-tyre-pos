@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, useMe, useToast } from "@/components/Shell";
+import { AccessDenied, api, useMe, useToast } from "@/components/Shell";
 
 const ROLES = ["owner", "manager", "cashier", "stock"];
 const ALL_PERMS = [
@@ -26,7 +26,6 @@ const ROLE_DEFAULTS = {
 export default function Users() {
   const me = useMe();
   const toast = useToast();
-  const M = me.perms["users.manage"];
   const [u, setU] = useState([]);
   const [openId, setOpenId] = useState(null);
   const [f, setF] = useState({ name: "", email: "", password: "", role: "cashier" });
@@ -35,6 +34,9 @@ export default function Users() {
   useEffect(() => {
     load();
   }, []);
+
+  if (me && (me.role === "cashier" || !me.perms?.["users.read"])) return <AccessDenied />;
+  const M = me?.perms?.["users.manage"];
 
   const act = async (b, m) => {
     try {
@@ -85,7 +87,7 @@ export default function Users() {
           <input placeholder="Name" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
           <input placeholder="Email" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
           <input placeholder="Password (min 6)" type="password" required value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
-          <select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>
+          <select aria-label="New user role" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>
             {ROLES.map((r) => (
               <option key={r}>{r}</option>
             ))}
@@ -110,7 +112,7 @@ export default function Users() {
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   {M ? (
-                    <select value={x.role} onChange={(e) => act({ id: x._id, role: e.target.value })}>
+                    <select aria-label={`Role for ${x.name}`} value={x.role} onChange={(e) => act({ id: x._id, role: e.target.value })}>
                       {ROLES.map((r) => (
                         <option key={r}>{r}</option>
                       ))}

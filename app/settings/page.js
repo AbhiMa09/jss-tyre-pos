@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, useMe, useToast } from "@/components/Shell";
+import { AccessDenied, api, useMe, useToast } from "@/components/Shell";
 import { RefreshCw, Sparkles } from "lucide-react";
 
 export default function SettingsPage() {
@@ -28,6 +28,8 @@ export default function SettingsPage() {
       })
       .catch(() => {});
   }, []);
+
+  if (me && (me.role === "cashier" || !me.perms?.["products.read"])) return <AccessDenied />;
 
   const rename = async (e) => {
     e.preventDefault();
@@ -102,7 +104,7 @@ export default function SettingsPage() {
             ))}
           </div>
 
-          <select required value={from} onChange={(e) => setFrom(e.target.value)}>
+          <select aria-label={`Current ${field === "brand" ? "company" : "item"}`} required value={from} onChange={(e) => setFrom(e.target.value)}>
             <option value="">Select current {field === "brand" ? "company" : "item"}…</option>
             {options.map((o) => (
               <option key={o} value={o}>

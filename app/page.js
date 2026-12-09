@@ -1,9 +1,11 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
 import { api, inr, useMe, useToast } from "@/components/Shell";
-import { ShoppingBag, X } from "lucide-react";
+import { Pencil, ShoppingBag, X } from "lucide-react";
 
 export default function POS() {
+  const searchParams = useSearchParams();
   const me = useMe();
   const toast = useToast();
   const canDiscount = me && (["owner", "manager"].includes(me.role) || me.perms?.["sales.discount"]);
@@ -31,6 +33,7 @@ export default function POS() {
   const [reqId, setReqId] = useState("");
   const [cartOpen, setCartOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
+  const requestedCustomerId = searchParams.get("customerId") || "";
 
   const pr = (p) => (mode === "wholesale" ? (p.wholesale > 0 ? p.wholesale : p.price) : p.price);
 
@@ -40,9 +43,18 @@ export default function POS() {
 
   useEffect(() => {
     if (custType === "existing") {
-      api("/api/customers").then(setCustomers).catch(() => {});
+      api("/api/customers?recent=1").then(setCustomers).catch(() => {});
     }
   }, [custType]);
+
+  useEffect(() => {
+    if (!requestedCustomerId || custType !== "existing" || !customers.length) return;
+    const customer = customers.find((c) => String(c._id) === requestedCustomerId);
+    if (customer) {
+      setCustomerId(String(customer._id));
+      if (["retail", "wholesale"].includes(customer.preferredPriceList)) setMode(customer.preferredPriceList);
+    }
+  }, [requestedCustomerId, custType, customers]);
 
   const istToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const addDaysIst = (dStr, n) => {
@@ -69,9 +81,12 @@ export default function POS() {
         .then(({ Haptics, ImpactStyle }) => Haptics.impact({ style: ImpactStyle.Light }))
         .catch(() => {});
     }
+    const nextQty = Math.min(Math.max(0, Math.trunc(Number(n) || 0)), p.stock);
     setCart((c) => {
       const x = { ...c };
-      n <= 0 ? delete x[p._id] : (x[p._id] = { ...x[p._id], p, qty: Math.min(n, p.stock) });
+      nextQty <= 0
+        ? delete x[p._id]
+        : (x[p._id] = { ...x[p._id], p, qty: nextQty, priceList: x[p._id]?.priceList || mode });
       return x;
     });
   };
@@ -189,15 +204,16 @@ export default function POS() {
                 <span className="font-semibold truncate">{l.p.name}</span>
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={(e) => {
+                    e.stopPropagation();
                     setCart((c) => ({
                       ...c,
                       [l.p._id]: { ...c[l.p._id], priceList: listK === "wholesale" ? "retail" : "wholesale" },
                     }))
-                  }
-                  className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-white/15 text-[#FAFAFA] shrink-0"
+                  }}
+                  className="min-h-[44px] px-2.5 rounded-full text-[10px] font-bold bg-white/15 border border-white/20 text-[#FAFAFA] shrink-0"
                 >
-                  {listK === "wholesale" ? "W" : "R"}
+                  {changed ? "Custom" : listK === "wholesale" ? "Wholesale" : "Retail"}
                 </button>
               </span>
               <span className="flex flex-wrap items-center gap-1.5 text-xs">
@@ -206,9 +222,11 @@ export default function POS() {
                   type="button"
                   disabled={!canDiscount}
                   onClick={() => setEditingPriceId(editingPriceId === l.p._id ? "" : l.p._id)}
-                  className={"tabular " + (canDiscount ? "underline text-[#FFD60A]" : "text-[#FAFAFA]/70")}
+                  aria-label={canDiscount ? `Edit price for ${l.p.name}` : `Unit price for ${l.p.name}`}
+                  className={"min-h-[44px] px-2 rounded-lg border inline-flex items-center gap-1.5 tabular " + (canDiscount ? "border-[#FFD60A]/70 text-[#FFD60A] bg-[#FFD60A]/10" : "border-white/15 text-[#FAFAFA]/70")}
                 >
                   {inr(curP)}
+                  {canDiscount && <Pencil className="w-3.5 h-3.5" aria-hidden="true" />}
                 </button>
                 {changed && (
                   <span className="text-[11px] font-bold text-amber-300 tabular">
@@ -221,15 +239,27 @@ export default function POS() {
               <button
                 type="button"
                 onClick={() => set(l.p, l.qty - 1)}
-                className="w-9 h-9 rounded-full border border-white/20 bg-black/50 text-[#FAFAFA] font-bold"
+                className="w-11 h-11 min-h-[44px] rounded-full border border-white/20 bg-black/50 text-[#FAFAFA] font-bold"
               >
                 −
               </button>
-              <span className="tabular font-semibold w-6 text-center">{l.qty}</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min="1"
+                max={l.p.stock}
+                value={l.qty}
+                aria-label={`Quantity for ${l.p.name}`}
+                className="w-[4.25rem] min-h-[44px] px-2 text-center tabular font-semibold"
+                onChange={(e) => {
+                  const next = Number(e.target.value);
+                  set(l.p, Number.isFinite(next) && next > 0 ? next : 1);
+                }}
+              />
               <button
                 type="button"
                 onClick={() => set(l.p, l.qty + 1)}
-                className="w-9 h-9 rounded-full border border-white/20 bg-black/50 text-[#FAFAFA] font-bold"
+                className="w-11 h-11 min-h-[44px] rounded-full border border-white/20 bg-black/50 text-[#FAFAFA] font-bold"
               >
                 +
               </button>
@@ -329,12 +359,34 @@ export default function POS() {
           </div>
           {custType === "existing" && (
             <div className="grid gap-1.5">
+              <div className="flex flex-wrap gap-1.5" aria-label="Recent customers">
+                {customers.slice(0, 5).map((c) => (
+                  <button
+                    key={c._id}
+                    type="button"
+                    className={"btn sm " + (customerId === String(c._id) ? "" : "g")}
+                    onClick={() => {
+                      setCustomerId(String(c._id));
+                      if (["retail", "wholesale"].includes(c.preferredPriceList)) setMode(c.preferredPriceList);
+                    }}
+                  >
+                    {c.name}
+                  </button>
+                ))}
+              </div>
               <input
                 placeholder="Search customer name or phone"
                 value={custSearch}
                 onChange={(e) => setCustSearch(e.target.value)}
               />
-              <select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
+              <select
+                value={customerId}
+                onChange={(e) => {
+                  const next = customers.find((c) => String(c._id) === e.target.value);
+                  setCustomerId(e.target.value);
+                  if (next && ["retail", "wholesale"].includes(next.preferredPriceList)) setMode(next.preferredPriceList);
+                }}
+              >
                 <option value="">Choose customer…</option>
                 {customers
                   .filter((c) => {
@@ -499,7 +551,6 @@ export default function POS() {
               }
               onClick={() => {
                 setMode(m);
-                setCart({});
               }}
             >
               {m === "wholesale" ? "Wholesale" : "Retail"}
@@ -520,7 +571,7 @@ export default function POS() {
           />
         </div>
 
-        <div className="chips" tabIndex={0} role="region" aria-label="Categories">
+        <div className="chips no-scrollbar" tabIndex={0} role="region" aria-label="Categories">
           <span
             className={"chip" + (!brand ? " on" : "")}
             onClick={() => {
@@ -588,7 +639,17 @@ export default function POS() {
                   {p.stock ? p.stock + " left" : "Out"}
                 </span>
               </div>
-              <button type="button" className="btn sm w-full mt-1">Add</button>
+              <button
+                type="button"
+                className="btn sm w-full mt-1"
+                aria-label={`Add ${p.name}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (p.stock) set(p, (cart[p._id]?.qty || 0) + 1);
+                }}
+              >
+                Add
+              </button>
             </div>
           ))}
         </div>

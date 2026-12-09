@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import { api, inr, useMe, useToast } from "@/components/Shell";
+import { AccessDenied, api, inr, useMe, useToast } from "@/components/Shell";
 import { Plus } from "lucide-react";
 
 export default function ProductsPage() {
@@ -25,6 +25,8 @@ export default function ProductsPage() {
     const t = setTimeout(load, 250);
     return () => clearTimeout(t);
   }, [load]);
+
+  if (me && (me.role === "cashier" || !me.perms?.["products.read"])) return <AccessDenied />;
 
   return (
     <div className="w-full flex flex-col gap-4">

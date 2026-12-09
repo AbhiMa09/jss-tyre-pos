@@ -1,9 +1,11 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
-import { api, useToast } from "@/components/Shell";
+import Link from "next/link";
+import { AccessDenied, api, useMe, useToast } from "@/components/Shell";
 import { AlertTriangle } from "lucide-react";
 
 export default function Inventory() {
+  const me = useMe();
   const toast = useToast();
   const [q, setQ] = useState("");
   const [low, setLow] = useState(false);
@@ -25,6 +27,8 @@ export default function Inventory() {
     return () => clearTimeout(t);
   }, [load]);
 
+  if (me && (me.role === "cashier" || !me.perms?.["inventory.write"])) return <AccessDenied />;
+
   const apply = async (p, sign) => {
     try {
       await api("/api/inventory", {
@@ -44,6 +48,7 @@ export default function Inventory() {
     <div className="w-full flex flex-col gap-4">
       <div className="top mb-0">
         <h2>Stock</h2>
+        <Link href="/restocks" className="btn g min-h-[48px]">Restocks</Link>
         <input
           className="w-full sm:flex-1 sm:min-w-[200px]"
           placeholder="Search items"

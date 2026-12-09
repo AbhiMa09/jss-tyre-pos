@@ -315,26 +315,58 @@ export async function runApiTests(baseUrl, testProducts) {
     }
   });
 
-  // A10: Dashboard figures match the data: Sales = invoice totals, Collected = payments received, Profit = sum of (price - cost) * qty.
-  await test("A10", "Dashboard figures match DB Sales, Collected, and Profit", async () => {
+  // A10: A later DuePayment is mirrored into Sale.payments. Dashboard must count
+  // that payment once, not once from Sale.payments and again from DuePayment.
+  await test("A10", "Dashboard totals count initial sale payment plus later DuePayment exactly once", async () => {
+    const saleRes = await api(baseUrl, cashierCookie, "POST", "/api/sales", {
+      requestId: crypto.randomUUID(),
+      newCustomer: { name: "A10 Due Customer", phone: "9000000010" },
+      items: [{ id: String(s2._id), qty: 1 }],
+      type: "retail",
+      method: "cash",
+      paid: 100,
+      dueDate: istDateStr(7),
+    });
+    if (!saleRes.ok) fail("partial sale created", `${saleRes.status}: ${saleRes.text}`);
+    const a10SaleId = saleRes.json.sale?._id || saleRes.json._id;
+    const a10Sale = await S.findOne({ _id: new mongoose.Types.ObjectId(a10SaleId) });
+    if (!a10Sale?.customer) fail("customer on A10 sale", "missing");
+
+    const payRes = await api(baseUrl, cashierCookie, "POST", `/api/customers/${a10Sale.customer}/pay`, {
+      amount: 50,
+      method: "upi",
+      note: "A10 later payment",
+    });
+    if (!payRes.ok) fail("DuePayment created", `${payRes.status}: ${payRes.text}`);
+
     const dash = await api(baseUrl, ownerCookie, "GET", "/api/dashboard");
     if (!dash.ok) fail("200 OK", dash.status);
-    const allSales = await S.find({ status: { $ne: "void" } }).toArray();
+    const allSales = await S.find({ status: { $nin: ["void", "voided"] } }).toArray();
     const expectedSales = allSales.reduce((a, s) => a + (s.total || 0), 0);
     const expectedProfit = allSales.reduce(
       (a, s) => a + (s.items || []).reduce((b, it) => b + ((it.price || 0) - (it.cost || 0)) * (it.qty || 0), 0),
       0
     );
-    const DP = db.collection("duepayments");
-    const allPays = await DP.find({}).toArray();
-    const expectedCollected = allSales.reduce((a, s) => a + (s.paid || 0), 0) + allPays.reduce((a, p) => a + (p.amount || 0), 0);
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const paymentEvents = allSales.flatMap((s) => {
+      if (Array.isArray(s.payments) && s.payments.length) return s.payments;
+      return (s.paid || 0) > 0 ? [{ amount: s.paid, method: s.method, at: s.createdAt }] : [];
+    }).filter((p) => new Date(p.at || 0) >= startOfDay);
+    const expectedCollected = paymentEvents.reduce((a, p) => a + (p.amount || 0), 0);
+    const expectedCash = paymentEvents.filter((p) => p.method === "cash").reduce((a, p) => a + (p.amount || 0), 0);
+    const expectedOnline = paymentEvents.filter((p) => p.method !== "cash").reduce((a, p) => a + (p.amount || 0), 0);
 
     const d = dash.json?.today || dash.json;
     const gotSales = d.total ?? d.todaySales ?? d.salesTotal ?? d.sales;
     const gotCollected = d.collected ?? d.todayCollected ?? d.cashCollected;
+    const gotCash = d.cash;
+    const gotOnline = d.online;
     const gotProfit = d.profit ?? d.todayProfit;
     if (gotSales !== expectedSales) fail(`Sales ${expectedSales}`, gotSales);
     if (gotCollected !== expectedCollected) fail(`Collected ${expectedCollected}`, gotCollected);
+    if (gotCash !== expectedCash) fail(`Cash ${expectedCash}`, gotCash);
+    if (gotOnline !== expectedOnline) fail(`Online ${expectedOnline}`, gotOnline);
     if (gotProfit !== expectedProfit) fail(`Profit ${expectedProfit}`, gotProfit);
   });
 
@@ -555,6 +587,29 @@ export async function runApiTests(baseUrl, testProducts) {
       const r1 = await api(baseUrl, ownerCookie, method, `/api/sales/${id}`, { total: 1 });
       if (r1.ok) fail(`405/404/403 on ${method} /api/sales/${id}`, r1.status);
     }
+  });
+
+  // A11: incoming stock reporting includes restocks with recorded cost and excludes deductions.
+  await test("A11", "Restock totals return incoming units, cost, item details, and exclude deductions", async () => {
+    const before = await api(baseUrl, ownerCookie, "GET", "/api/restocks?period=today");
+    if (!before.ok) fail("200 OK on restocks", `${before.status}: ${before.text}`);
+    const beforeEntry = before.json.entryCount;
+    const add = await api(baseUrl, ownerCookie, "POST", "/api/inventory", {
+      id: String(t0._id),
+      delta: 3,
+      cost: 275,
+      note: "A11 incoming shipment",
+    });
+    if (!add.ok) fail("200 OK on restock", `${add.status}: ${add.text}`);
+    const after = await api(baseUrl, ownerCookie, "GET", "/api/restocks?period=today");
+    if (!after.ok) fail("200 OK on restocks", `${after.status}: ${after.text}`);
+    const entry = after.json.entries.find((item) => item.sku === t0.sku && item.note === "A11 incoming shipment");
+    if (!entry) fail("restock entry with product and note", "not found");
+    if (entry.qty !== 3 || entry.unitCost !== 275 || entry.lineCost !== 825) fail("qty 3, unit cost 275, line cost 825", JSON.stringify(entry));
+    if (after.json.entryCount !== beforeEntry + 1) fail(`entryCount ${beforeEntry + 1}`, after.json.entryCount);
+    if (after.json.totalUnits < 3 || after.json.totalCost < 825) fail("totals include the new restock", JSON.stringify({ units: after.json.totalUnits, cost: after.json.totalCost }));
+    const cashier = await api(baseUrl, cashierCookie, "GET", "/api/restocks?period=today");
+    if (cashier.ok) fail("403 for cashier restocks", cashier.status);
   });
 
   return results;

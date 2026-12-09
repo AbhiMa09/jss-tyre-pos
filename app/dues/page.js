@@ -116,7 +116,7 @@ export default function DuesPage() {
           return (
           <Link
             key={c._id}
-            href={`/dues/${c._id}`}
+            href={`/customers/${c._id}`}
             className="card flex items-center justify-between gap-3 min-h-[64px] hover:border-amber-400 transition"
           >
             <div className="min-w-0">
