@@ -70,8 +70,10 @@ export async function runUiTests(baseUrl, hhmm) {
         if (width === 360 || width === 1024) {
           await page.waitForSelector("nav, aside", { timeout: 10000 }).catch(() => {});
           const navText = await page.evaluate(() => {
-            const navs = Array.from(document.querySelectorAll("nav, aside"));
-            return navs.map((n) => n.innerText).join(" ").toLowerCase();
+            const navs = Array.from(document.querySelectorAll("nav, aside")).filter(
+              (n) => window.getComputedStyle(n).display !== "none"
+            );
+            return navs.map((n) => n.textContent || "").join(" ").toLowerCase();
           });
           if (role === "cashier" && navText.includes("users")) {
             u2Offenders.push(`cashier@${width} sees 'users' in nav`);

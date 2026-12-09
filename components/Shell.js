@@ -355,6 +355,7 @@ export default function Shell({ children }) {
                   key={href}
                   href={href}
                   title={label}
+                  aria-label={label}
                   className={`min-h-[48px] w-12 xl:w-full xl:px-3.5 rounded-full flex items-center justify-center xl:justify-start gap-3 font-semibold text-sm transition ${
                     active
                       ? "bg-[var(--theme-primary-container)] text-white shadow-sm border border-white/20"

@@ -520,7 +520,7 @@ export default function POS() {
           />
         </div>
 
-        <div className="chips">
+        <div className="chips" tabIndex={0} role="region" aria-label="Categories">
           <span
             className={"chip" + (!brand ? " on" : "")}
             onClick={() => {
