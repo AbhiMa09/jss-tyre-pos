@@ -264,7 +264,7 @@ export default function ProductForm({ id }) {
           </label>
           {showCost && (
             <label className="grid gap-1 text-xs font-semibold text-[#FAFAFA]/75">
-              Cost (₹)
+              Buying rate (₹)
               <input
                 type="number"
                 inputMode="numeric"

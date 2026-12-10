@@ -48,7 +48,7 @@ export default function ProductsPage() {
               </div>
               <div className="text-xs tabular mt-1">
                 <b>{inr(p.price)}</b> · W: {p.wholesale > 0 ? inr(p.wholesale) : "—"}
-                {showCost ? ` · C: ${inr(p.cost)}` : ""}
+                {showCost ? ` · Buying rate: ${inr(p.cost)}` : ""}
               </div>
             </div>
             {canEdit && (
@@ -69,7 +69,7 @@ export default function ProductsPage() {
               <th>SKU</th>
               <th>Retail</th>
               <th>Wholesale</th>
-              {showCost && <th>Cost</th>}
+              {showCost && <th>Buying rate</th>}
               <th>Stock</th>
               {canEdit && <th></th>}
             </tr>

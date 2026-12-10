@@ -109,7 +109,7 @@ function ItemContent() {
               <div className="flex items-center justify-between text-xs pt-1 border-t border-white/10 tabular">
                 <span>Retail: <b>{inr(v.price)}</b></span>
                 <span>Wholesale: <b>{inr(v.wholesale > 0 ? v.wholesale : v.price)}</b></span>
-                {showCost && <span>Cost: <b>{inr(v.cost)}</b></span>}
+                {showCost && <span>Buying rate: <b>{inr(v.cost)}</b></span>}
               </div>
               {(canSell || canStock || canEdit) && (
                 <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -148,7 +148,7 @@ function ItemContent() {
                 <th>SKU</th>
                 <th>Retail</th>
                 <th>Wholesale</th>
-                {showCost && <th>Cost</th>}
+                {showCost && <th>Buying rate</th>}
                 <th>Stock</th>
                 {(canStock || canEdit) && <th></th>}
               </tr>
@@ -229,7 +229,7 @@ function ItemContent() {
               />
             </label>
             <label className="grid gap-1 text-xs font-semibold text-[#FAFAFA]/80">
-              Cost price (optional)
+              Buying rate (optional)
               <input
                 type="number"
                 inputMode="numeric"

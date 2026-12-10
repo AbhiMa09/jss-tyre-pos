@@ -57,11 +57,11 @@ export async function GET(req) {
 export async function POST(req) {
   const { err } = await guard("dues.write");
   if (err) return err;
-  const { name, phone, tag = "Retail", notes = "", preferredPriceList = "retail" } = await req.json();
+  const { name, phone, address = "", tag = "Retail", notes = "", preferredPriceList = "retail" } = await req.json();
   if (!name?.trim()) return Response.json({ error: "Customer name required" }, { status: 400 });
   if (!["Retail", "Garage", "Fleet", "Mechanic"].includes(tag)) return Response.json({ error: "Invalid customer tag" }, { status: 400 });
   if (!["retail", "wholesale"].includes(preferredPriceList)) return Response.json({ error: "Invalid preferred price list" }, { status: 400 });
   await db();
-  const c = await Customer.create({ name: name.trim(), phone: (phone || "").trim(), tag, notes: notes.trim(), preferredPriceList, totalDue: 0 });
+  const c = await Customer.create({ name: name.trim(), phone: String(phone || "").trim(), address: String(address || "").trim(), tag, notes: notes.trim(), preferredPriceList, totalDue: 0 });
   return Response.json(c, { status: 201 });
 }

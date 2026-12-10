@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import useProductPage from "@/lib/useProductPage";
 import { useSearchParams } from "next/navigation";
 import { api, inr, useMe, useToast } from "@/components/Shell";
@@ -20,11 +20,14 @@ export default function POS() {
   const [pay, setPay] = useState("cash");
   const [mode, setMode] = useState("wholesale");
   const [paid, setPaid] = useState("");
-  const [custType, setCustType] = useState("walkin");
+  const initialCustomer = useRef(searchParams.get("customerId") || "");
+  const [pendingCustomer, setPendingCustomer] = useState(Boolean(initialCustomer.current));
+  const [customerError, setCustomerError] = useState("");
+  const [custType, setCustType] = useState(pendingCustomer ? "existing" : "walkin");
   const [custSearch, setCustSearch] = useState("");
   const [customers, setCustomers] = useState([]);
   const [customerId, setCustomerId] = useState("");
-  const [newCust, setNewCust] = useState({ name: "", phone: "" });
+  const [newCust, setNewCust] = useState({ name: "", phone: "", address: "" });
   const [dueDate, setDueDate] = useState("");
   const [reminderDate, setReminderDate] = useState("");
   const [discount, setDiscount] = useState("");
@@ -34,7 +37,7 @@ export default function POS() {
   const [reqId, setReqId] = useState("");
   const [cartOpen, setCartOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
-  const requestedCustomerId = searchParams.get("customerId") || "";
+
 
   const pr = (p) => (mode === "wholesale" ? (p.wholesale > 0 ? p.wholesale : p.price) : p.price);
 
@@ -44,18 +47,21 @@ export default function POS() {
 
   useEffect(() => {
     if (custType === "existing") {
-      api("/api/customers?recent=1&view=checkout").then(setCustomers).catch(() => {});
+      const controller = new AbortController();
+      api("/api/customers?recent=1&view=checkout", undefined, "GET", controller.signal).then(list => {
+        setCustomers(list);
+        if (!initialCustomer.current) return;
+        const selected = list.find(c => c._id === initialCustomer.current);
+        if (!selected) { setCustomerError("Customer could not be found."); return; }
+        setCustomerId(selected._id);
+        setMode(selected.preferredPriceList === "wholesale" ? "wholesale" : "retail");
+        initialCustomer.current = "";
+        setPendingCustomer(false);
+        window.history.replaceState(null, "", "/");
+      }).catch(e => { if (!controller.signal.aborted) { setCustomerError(e.message); toast(e.message, 1); } });
+      return () => controller.abort();
     }
-  }, [custType]);
-
-  useEffect(() => {
-    if (!requestedCustomerId || custType !== "existing" || !customers.length) return;
-    const customer = customers.find((c) => String(c._id) === requestedCustomerId);
-    if (customer) {
-      setCustomerId(String(customer._id));
-      if (["retail", "wholesale"].includes(customer.preferredPriceList)) setMode(customer.preferredPriceList);
-    }
-  }, [requestedCustomerId, custType, customers]);
+  }, [custType, toast]);
 
   const istToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const addDaysIst = (dStr, n) => {
@@ -108,7 +114,6 @@ export default function POS() {
       if (custType === "existing" && !customerId) return toast("Select a customer", 1);
       if (custType === "new") {
         if (!newCust.name.trim()) return toast("Enter customer name", 1);
-        if (!newCust.phone.trim()) return toast("Phone is required when balance is due", 1);
       }
       if (effRemDate > effDueDate) return toast("Reminder date cannot be after due date", 1);
     }
@@ -158,7 +163,7 @@ export default function POS() {
       setCustType("walkin");
       setCustomerId("");
       setCustSearch("");
-      setNewCust({ name: "", phone: "" });
+      setNewCust({ name: "", phone: "", address: "" });
       setDueDate("");
       setReminderDate("");
       setReqId("");
@@ -398,12 +403,14 @@ export default function POS() {
                 onChange={(e) => setNewCust({ ...newCust, name: e.target.value })}
               />
               <input
-                placeholder={dueAmt > 0 ? "Phone (required)" : "Phone (optional)"}
+                placeholder="Phone (optional)"
                 type="tel"
                 inputMode="tel"
                 value={newCust.phone}
                 onChange={(e) => setNewCust({ ...newCust, phone: e.target.value })}
               />
+              <input placeholder="Address (optional)" aria-label="Address (optional)" value={newCust.address}
+                onChange={(e) => setNewCust({ ...newCust, address: e.target.value })} />
             </div>
           )}
         </div>
@@ -522,11 +529,14 @@ export default function POS() {
     </>
   );
 
+  if (pendingCustomer) return <div className="card" role="status">{customerError || "Loading customer…"} {customerError && <a className="btn g" href="/dashboard">Back to Dashboard</a>}</div>;
+
   return (
     <div className="lg:grid lg:grid-cols-[1fr_320px] xl:grid-cols-[1fr_360px] lg:gap-5 lg:items-start">
       <div className="min-w-0">
         <div className="top">
           <h2>Sell</h2>
+          {custType === "existing" && customerId && <span className="badge">{customers.find(c => c._id === customerId)?.name}</span>}
           {["wholesale", "retail"].map((m) => (
             <button
               key={m}

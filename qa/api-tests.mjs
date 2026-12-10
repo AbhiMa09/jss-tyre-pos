@@ -212,8 +212,8 @@ export async function runApiTests(baseUrl, testProducts) {
     if (!r1.ok && !r2.ok) fail("At least one 200/201", `${r1.status}, ${r2.status}`);
   });
 
-  // A7: validation rejects paid above total, due with Walk-in, reminder after due date, due with no phone.
-  await test("A7", "Validation rejects paid > total, due with walk-in, reminder > dueDate, due with no phone", async () => {
+  // A7: validation rejects paid above total, due with Walk-in, reminder after due date, allows credit without phone.
+  await test("A7", "Validation rejects paid > total, due with walk-in, reminder > dueDate; accepts credit without phone", async () => {
     const baseItem = [{ id: String(s0._id), qty: 1 }]; // 100
     const rPaidOver = await api(baseUrl, cashierCookie, "POST", "/api/sales", {
       requestId: crypto.randomUUID(),
@@ -254,7 +254,7 @@ export async function runApiTests(baseUrl, testProducts) {
       paid: 0,
       dueDate: istDateStr(3),
     });
-    if (rNoPhone.ok) fail("400 on due with no phone", rNoPhone.status);
+    if (!rNoPhone.ok) fail("credit sale without phone succeeds", rNoPhone.status);
   });
 
   // A8: bill with 8 lines (3 tyres, 2 tubes, 3 small items). Totals, per-line cost, stock before and after, and profit all reconcile.

@@ -64,7 +64,7 @@ export async function PATCH(req, { params }) {
   if (err) return err;
   const body = await req.json();
   const { saleId, dueDate, reminderDate } = body;
-  const profileFields = ["name", "phone", "tag", "notes", "preferredPriceList"];
+  const profileFields = ["name", "phone", "address", "tag", "notes", "preferredPriceList"];
   if (!saleId && profileFields.some((key) => Object.prototype.hasOwnProperty.call(body, key))) {
     const upd = {};
     if (body.name !== undefined) {
@@ -72,6 +72,7 @@ export async function PATCH(req, { params }) {
       upd.name = String(body.name).trim();
     }
     if (body.phone !== undefined) upd.phone = String(body.phone || "").trim();
+    if (body.address !== undefined) upd.address = String(body.address || "").trim();
     if (body.notes !== undefined) upd.notes = String(body.notes || "").trim();
     if (body.tag !== undefined) {
       if (!["Retail", "Garage", "Fleet", "Mechanic"].includes(body.tag)) return Response.json({ error: "Invalid customer tag" }, { status: 400 });

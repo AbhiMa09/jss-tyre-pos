@@ -1,10 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
+import SaleCustomerDialog from "@/components/SaleCustomerDialog";
 import Link from "next/link";
 import { AccessDenied, api, inr, useMe, useToast } from "@/components/Shell";
 import { AlertTriangle, Boxes, ShoppingBag, Wallet } from "lucide-react";
 
 export default function DashboardPage() {
+  const [choosingCustomer, setChoosingCustomer] = useState(false);
   const toast = useToast();
   const me = useMe();
   const [d, setD] = useState(null);
@@ -60,10 +62,11 @@ export default function DashboardPage() {
 
       {/* Quick Action Buttons */}
       <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-3">
-        <Link href="/" className="btn">
+        {choosingCustomer && <SaleCustomerDialog onClose={() => setChoosingCustomer(false)} />}
+        <button type="button" className="btn" onClick={() => setChoosingCustomer(true)}>
           <ShoppingBag className="w-5 h-5" />
           <span>New sale</span>
-        </Link>
+        </button>
         <Link href="/inventory" className="btn g">
           <Boxes className="w-5 h-5" />
           <span>Restock</span>

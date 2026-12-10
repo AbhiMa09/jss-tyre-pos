@@ -156,13 +156,10 @@ export async function POST(req) {
       );
     } else if (newCustomer?.name?.trim()) {
       const phone = (newCustomer.phone || "").trim();
-      if (!phone) {
-        await rollbackStock();
-        return Response.json({ error: "Phone is required when balance is due" }, { status: 400 });
-      }
       cust = await Customer.create({
         name: newCustomer.name.trim(),
         phone,
+        address: String(newCustomer.address || "").trim(),
         totalDue: dueAmt,
       });
       createdNewCust = true;
@@ -177,6 +174,7 @@ export async function POST(req) {
     cust = await Customer.create({
       name: newCustomer.name.trim(),
       phone: (newCustomer.phone || "").trim(),
+      address: String(newCustomer.address || "").trim(),
       totalDue: 0,
     });
     createdNewCust = true;
