@@ -1,6 +1,6 @@
 import db from "@/lib/db";
 import { Customer, Product, Sale, StockLog } from "@/lib/models";
-import { can, guard } from "@/lib/rbac";
+import { guard } from "@/lib/rbac";
 import { masterIndex } from "@/lib/masters";
 
 export async function GET() {
@@ -8,29 +8,35 @@ export async function GET() {
   if (err) return err;
   await db();
 
-  const showProfit = u.role === "owner" || u.role === "manager" || can(u, "reports.read");
+  const showProfit = u.role === "owner" || u.role === "manager";
   const now = new Date();
   const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const startOfWeek = new Date(startOfDay);
   startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay());
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
-  const [sales, paymentSales, openDueSales, customers, lowStock, products, stockLogs] = await Promise.all([
-    Sale.find({ createdAt: { $gte: startOfMonth }, status: { $nin: ["void", "voided"] } }).lean(),
-    // Sale.payments is the single source of truth for money received. DuePayment
-    // is a ledger/audit record and mirrors payments already appended to the sale.
-    // Read all active sales here so a payment collected this month against an
-    // older invoice is still included in the current period.
-    Sale.find({ status: { $nin: ["void", "voided"] } }).select("createdAt paid method payments").lean(),
+  const since = startOfWeek < startOfMonth ? startOfWeek : startOfMonth;
+  const [sales, openDueSales, dues, lowStock, products, stockLogs] = await Promise.all([
+    // Older bills still contribute when a payment was received during this period.
+    Sale.find({
+      status: { $nin: ["void", "voided"] },
+      $or: [{ createdAt: { $gte: since } }, { "payments.at": { $gte: since } }],
+    }).select(`createdAt paid method payments total due kind items.product items.price items.qty items.priceList${showProfit ? " items.cost" : ""}`).lean(),
     Sale.find({ due: { $gt: 0 } }).select("customer customerName due dueDate reminderDate").lean(),
-    Customer.find({ totalDue: { $gt: 0 } }).lean(),
+    Customer.aggregate([
+      { $match: { totalDue: { $gt: 0 } } },
+      { $group: { _id: null, total: { $sum: "$totalDue" }, count: { $sum: 1 } } },
+    ]),
     Product.find({ $expr: { $lte: ["$stock", "$reorderLevel"] } })
       .sort({ stock: 1 })
       .limit(20)
       .select("name brand size stock reorderLevel master")
       .lean(),
     Product.find({}).select("master stock").lean(),
-    StockLog.find({ kind: "in" }).select("product qty").lean(),
+    StockLog.aggregate([
+      { $match: { kind: "in" } },
+      { $group: { _id: "$product", qty: { $sum: "$qty" } } },
+    ]),
   ]);
 
   const sumPeriod = (since) => {
@@ -48,7 +54,7 @@ export async function GET() {
         profit += (s.total || 0) - cost;
       }
     }
-    for (const s of paymentSales) {
+    for (const s of sales) {
       const payments = Array.isArray(s.payments) && s.payments.length
         ? s.payments
         : (s.paid || 0) > 0 ? [{ amount: s.paid, method: s.method, at: s.createdAt }] : [];
@@ -80,15 +86,12 @@ export async function GET() {
     top3: remList.slice(0, 3),
   };
 
-  let cash = 0;
-  let online = 0;
   let credit = 0;
   let wholesale = 0;
   let retail = 0;
-  for (const s of sales) {
-    if (s.method === "cash") cash += s.total || 0;
-    else if (s.method === "online") online += s.total || 0;
-    else credit += s.total || 0;
+  const monthSales = sales.filter((s) => s.createdAt >= startOfMonth);
+  for (const s of monthSales) {
+    if (s.method !== "cash" && s.method !== "online") credit += s.total || 0;
     for (const it of s.items || []) {
       const lineAmt = (it.price || 0) * (it.qty || 0);
       const kl = it.priceList || (s.kind === "wholesale" ? "wholesale" : "retail");
@@ -110,17 +113,15 @@ export async function GET() {
     ensureMaster(p.master).left += p.stock || 0;
   }
   for (const l of stockLogs) {
-    const m = productMasterMap.get(String(l.product)) || "Other";
+    const m = productMasterMap.get(String(l._id)) || "Other";
     ensureMaster(m).in += l.qty || 0;
   }
-  for (const s of sales) {
+  for (const s of monthSales) {
     for (const it of s.items || []) {
       const m = productMasterMap.get(String(it.product)) || "Other";
       ensureMaster(m).sold += it.qty || 0;
     }
   }
-
-  const totalDues = customers.reduce((sum, c) => sum + (c.totalDue || 0), 0);
 
   const monthTotals = sumPeriod(startOfMonth);
   return Response.json({
@@ -130,7 +131,7 @@ export async function GET() {
     month: monthTotals,
     methods: { cash: monthTotals.cash, online: monthTotals.online, credit },
     kinds: { wholesale, retail },
-    dues: { total: totalDues, count: customers.length },
+    dues: { total: dues[0]?.total || 0, count: dues[0]?.count || 0 },
     reminders,
     lowStock,
     masters: Object.values(masterStats).sort(

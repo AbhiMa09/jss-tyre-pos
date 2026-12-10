@@ -1,4 +1,6 @@
 import db from "@/lib/db"; import { Product } from "@/lib/models"; import { guard } from "@/lib/rbac"; import { masterIndex } from "@/lib/masters";
+const sizeCollator = new Intl.Collator(undefined, { numeric: true });
+
 export async function GET(req) {
   const { u, err } = await guard("products.read"); if (err) return err;
   await db();
@@ -31,7 +33,7 @@ export async function GET(req) {
   if (s.get("master")) f.master = s.get("master");
   if (s.get("low")) f.$expr = { $lte: ["$stock", "$reorderLevel"] };
   const all = await Product.find(f).lean();
-  all.sort((a, b) => masterIndex(a.master) - masterIndex(b.master) || (a.name || "").localeCompare(b.name || "") || (a.size || "").localeCompare(b.size || "", undefined, { numeric: true }));
+  all.sort((a, b) => masterIndex(a.master) - masterIndex(b.master) || (a.name || "").localeCompare(b.name || "") || sizeCollator.compare(a.size || "", b.size || ""));
   const total = all.length;
   const items = all.slice((page - 1) * lim, page * lim);
   if (!["owner", "manager"].includes(u.role)) items.forEach(i => delete i.cost);

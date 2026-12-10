@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
+import useProductPage from "@/lib/useProductPage";
 import { useSearchParams } from "next/navigation";
 import { api, inr, useMe, useToast } from "@/components/Shell";
 import { Pencil, ShoppingBag, X } from "lucide-react";
@@ -14,7 +15,7 @@ export default function POS() {
   const [brand, setBrand] = useState("");
   const [brands, setBrands] = useState([]);
   const [page, setPage] = useState(1);
-  const [d, setD] = useState({ items: [], pages: 1, total: 0 });
+  const [d, refreshProducts] = useProductPage({ q, page, master: brand });
   const [cart, setCart] = useState({});
   const [pay, setPay] = useState("cash");
   const [mode, setMode] = useState("wholesale");
@@ -43,7 +44,7 @@ export default function POS() {
 
   useEffect(() => {
     if (custType === "existing") {
-      api("/api/customers?recent=1").then(setCustomers).catch(() => {});
+      api("/api/customers?recent=1&view=checkout").then(setCustomers).catch(() => {});
     }
   }, [custType]);
 
@@ -61,19 +62,6 @@ export default function POS() {
     const [y, m, d] = dStr.split("-").map(Number);
     return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
   };
-
-  const load = useCallback(
-    () =>
-      api(`/api/products?q=${encodeURIComponent(q)}&master=${encodeURIComponent(brand)}&page=${page}`)
-        .then(setD)
-        .catch((e) => toast(e.message, 1)),
-    [q, brand, page, toast]
-  );
-
-  useEffect(() => {
-    const t = setTimeout(load, 250);
-    return () => clearTimeout(t);
-  }, [load]);
 
   const set = (p, n) => {
     if (n > (cart[p._id]?.qty || 0) && typeof window !== "undefined" && window.Capacitor?.isNativePlatform?.()) {
@@ -175,7 +163,7 @@ export default function POS() {
       setReminderDate("");
       setReqId("");
       setCartOpen(false);
-      load();
+      refreshProducts();
     } catch (e) {
       toast(e.message, 1);
     } finally {

@@ -61,7 +61,7 @@ export default function DuesPage() {
   const totalDues = list.reduce((s, c) => s + (c.totalDue || 0), 0);
 
   return (
-    <div className="max-w-3xl mx-auto grid gap-4">
+    <div className="w-full max-w-3xl mx-auto grid grid-cols-1 gap-4">
       <div className="top">
         <h2>Dues</h2>
         <div className="relative flex-1 min-w-[200px]">
@@ -105,7 +105,7 @@ export default function DuesPage() {
         ))}
       </div>
 
-      <div className="grid gap-2.5">
+      <div className="grid grid-cols-1 gap-2.5">
         {!loading && filtered.length === 0 && (
           <div className="card text-center py-8 text-[#FAFAFA]/70">
             No customers match this filter.
@@ -114,45 +114,44 @@ export default function DuesPage() {
         {filtered.map((c) => {
           const st = dueStatus(c.earliestDueDate);
           return (
-          <Link
-            key={c._id}
-            href={`/customers/${c._id}`}
-            className="card flex items-center justify-between gap-3 min-h-[64px] hover:border-amber-400 transition"
-          >
-            <div className="min-w-0">
-              <div className="font-bold text-base truncate">{c.name}</div>
-              <div className="text-xs text-[#FAFAFA]/70">
-                {c.phone || "No phone"}
-                {st ? ` · Due ${st.dStr}` : ""}
-              </div>
-              {st && (
-                <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/35">
-                  {st.label}
+            <div
+              key={c._id}
+              className="card grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] items-center gap-2 min-h-[64px]"
+            >
+              <Link href={`/customers/${c._id}`} className="flex items-center justify-between gap-2 min-w-0 min-h-[48px]">
+                <div className="min-w-0">
+                  <div className="font-bold text-base truncate">{c.name}</div>
+                  <div className="text-xs text-[#FAFAFA]/70">
+                    {c.phone || "No phone"}
+                    {st ? ` · Due ${st.dStr}` : ""}
+                  </div>
+                  {st && (
+                    <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/35">
+                      {st.label}
+                    </span>
+                  )}
+                </div>
+                <ChevronRight className="w-5 h-5 shrink-0 text-[#FAFAFA]/70" />
+              </Link>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-display font-extrabold text-lg text-amber-300 tabular">
+                  {inr(c.totalDue)}
                 </span>
-              )}
+                {c.totalDue > 0 && (
+                  <button
+                    type="button"
+                    className="btn sm"
+                    onClick={() => {
+                      setPayCust(c);
+                      setPayAmt(String(c.totalDue));
+                      setPayMethod("cash");
+                    }}
+                  >
+                    Receive Payment
+                  </button>
+                )}
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="font-display font-extrabold text-lg text-amber-300 tabular">
-                {inr(c.totalDue)}
-              </span>
-              {c.totalDue > 0 && (
-                <button
-                  type="button"
-                  className="btn sm"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setPayCust(c);
-                    setPayAmt(String(c.totalDue));
-                    setPayMethod("cash");
-                  }}
-                >
-                  Receive Payment
-                </button>
-              )}
-              <ChevronRight className="w-5 h-5 text-[#FAFAFA]/70" />
-            </div>
-          </Link>
           );
         })}
       </div>

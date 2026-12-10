@@ -38,12 +38,12 @@ export function AccessDenied() {
     </div>
   );
 }
-export const api = async (url, body, method = "POST") => {
+export const api = async (url, body, method = "POST", signal) => {
   const r = await fetch(
     url,
     body === undefined
-      ? {}
-      : { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+      ? { signal }
+      : { method, signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
   );
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || "Something went wrong");
@@ -231,6 +231,7 @@ export default function Shell({ children }) {
         <button
           type="button"
           onClick={() => setReduceTx((v) => !v)}
+          aria-pressed={reduceTx}
           className="w-full min-h-[48px] px-4 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-between"
         >
           <span className="text-left">

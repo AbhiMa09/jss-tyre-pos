@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
+import { useState } from "react";
+import useProductPage from "@/lib/useProductPage";
 import Link from "next/link";
 import { AccessDenied, api, useMe, useToast } from "@/components/Shell";
 import { AlertTriangle } from "lucide-react";
@@ -10,24 +11,12 @@ export default function Inventory() {
   const [q, setQ] = useState("");
   const [low, setLow] = useState(false);
   const [page, setPage] = useState(1);
-  const [d, setD] = useState({ items: [], pages: 1 });
+  const allowed = me && me.role !== "cashier" && me.perms?.["inventory.write"];
+  const [d, refreshProducts] = useProductPage({ q, page, low, enabled: !!allowed });
   const [v, setV] = useState({});
   const [c, setC] = useState({});
 
-  const load = useCallback(
-    () =>
-      api(`/api/products?q=${encodeURIComponent(q)}&page=${page}${low ? "&low=1" : ""}`)
-        .then(setD)
-        .catch((e) => toast(e.message, 1)),
-    [q, page, low, toast]
-  );
-
-  useEffect(() => {
-    const t = setTimeout(load, 250);
-    return () => clearTimeout(t);
-  }, [load]);
-
-  if (me && (me.role === "cashier" || !me.perms?.["inventory.write"])) return <AccessDenied />;
+  if (me && !allowed) return <AccessDenied />;
 
   const apply = async (p, sign) => {
     try {
@@ -38,7 +27,7 @@ export default function Inventory() {
       });
       toast("Stock updated");
       setV({ ...v, [p._id]: "" });
-      load();
+      refreshProducts();
     } catch (e) {
       toast(e.message, 1);
     }

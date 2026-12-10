@@ -1,32 +1,20 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
+import { useState } from "react";
+import useProductPage from "@/lib/useProductPage";
 import Link from "next/link";
-import { AccessDenied, api, inr, useMe, useToast } from "@/components/Shell";
+import { AccessDenied, inr, useMe } from "@/components/Shell";
 import { Plus } from "lucide-react";
 
 export default function ProductsPage() {
   const me = useMe();
-  const toast = useToast();
   const canEdit = me?.perms?.["products.write"];
   const showCost = me && ["owner", "manager"].includes(me.role);
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
-  const [d, setD] = useState({ items: [], pages: 1, total: 0 });
+  const allowed = me && me.role !== "cashier" && me.perms?.["products.read"];
+  const [d] = useProductPage({ q, page, enabled: !!allowed });
 
-  const load = useCallback(
-    () =>
-      api(`/api/products?q=${encodeURIComponent(q)}&page=${page}`)
-        .then(setD)
-        .catch((e) => toast(e.message, 1)),
-    [q, page, toast]
-  );
-
-  useEffect(() => {
-    const t = setTimeout(load, 250);
-    return () => clearTimeout(t);
-  }, [load]);
-
-  if (me && (me.role === "cashier" || !me.perms?.["products.read"])) return <AccessDenied />;
+  if (me && !allowed) return <AccessDenied />;
 
   return (
     <div className="w-full flex flex-col gap-4">

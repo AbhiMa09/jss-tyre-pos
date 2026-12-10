@@ -2,6 +2,8 @@ import db from "@/lib/db";
 import { Product } from "@/lib/models";
 import { masterIndex } from "@/lib/masters";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   await db();
   const masters = await Product.distinct("master");

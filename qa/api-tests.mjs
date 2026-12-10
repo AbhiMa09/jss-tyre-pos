@@ -368,6 +368,27 @@ export async function runApiTests(baseUrl, testProducts) {
     if (gotCash !== expectedCash) fail(`Cash ${expectedCash}`, gotCash);
     if (gotOnline !== expectedOnline) fail(`Online ${expectedOnline}`, gotOnline);
     if (gotProfit !== expectedProfit) fail(`Profit ${expectedProfit}`, gotProfit);
+
+    // Move just the invoice and its initial cash receipt outside every report period.
+    // Its later UPI payment must still appear in collections.
+    const oldDate = new Date(startOfDay);
+    oldDate.setMonth(oldDate.getMonth() - 2);
+    const original = await S.findOne({ _id: a10Sale._id });
+    try {
+      await S.updateOne({ _id: original._id }, { $set: { createdAt: oldDate, "payments.0.at": oldDate } });
+      const older = await api(baseUrl, ownerCookie, "GET", "/api/dashboard");
+      if (!older.ok) fail("200 OK", older.status);
+      for (const period of ["today", "week", "month"]) {
+        const before = dash.json[period];
+        const after = older.json[period];
+        if (after.total !== before.total - original.total) fail(`${period} excludes the older sale`, after.total);
+        if (after.cash !== before.cash - 100) fail(`${period} excludes its old cash receipt`, after.cash);
+        if (after.online !== before.online) fail(`${period} retains its recent UPI payment`, after.online);
+        if (after.collected !== before.collected - 100) fail(`${period} collection total`, after.collected);
+      }
+    } finally {
+      await S.updateOne({ _id: original._id }, { $set: { createdAt: original.createdAt, payments: original.payments } });
+    }
   });
 
   // --- 3B TESTS ---

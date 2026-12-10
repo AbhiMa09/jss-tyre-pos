@@ -101,6 +101,11 @@ body {
   border: 1px solid #3F3F46;
 }
 
+[data-reduce-transparency="true"] .backdrop-blur-sm {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 .tabular {
   font-variant-numeric: tabular-nums;
 }

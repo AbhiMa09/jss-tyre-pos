@@ -20,7 +20,11 @@ export async function GET(req) {
       { phone: { $regex: q, $options: "i" } },
     ];
   }
-  const list = await Customer.find(filter).sort(recent ? { updatedAt: -1 } : { totalDue: -1, updatedAt: -1 }).lean();
+  const query = Customer.find(filter).sort(recent ? { updatedAt: -1 } : { totalDue: -1, updatedAt: -1 });
+  if (searchParams.get("view") === "checkout") {
+    return Response.json(await query.select("name phone totalDue preferredPriceList").lean());
+  }
+  const list = await query.lean();
   if (!list.length) return Response.json([]);
   const ids = list.map((c) => c._id);
   const [sales, dueDates] = await Promise.all([

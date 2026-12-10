@@ -1,26 +1,15 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
+import { useState } from "react";
+import useProductPage from "@/lib/useProductPage";
 import Link from "next/link";
-import { api, inr, useToast } from "@/components/Shell";
+import { inr } from "@/components/Shell";
 import { Search as SearchIcon } from "lucide-react";
 
 const EXAMPLES = ["2 way dye", "TVS 90/90", "A1 patch"];
 
 export default function SearchPage() {
-  const toast = useToast();
   const [q, setQ] = useState("");
-  const [d, setD] = useState({ items: [], total: 0 });
-
-  const load = useCallback(() => {
-    api(`/api/products?q=${encodeURIComponent(q)}`)
-      .then(setD)
-      .catch((e) => toast(e.message, 1));
-  }, [q, toast]);
-
-  useEffect(() => {
-    const t = setTimeout(load, 200);
-    return () => clearTimeout(t);
-  }, [load]);
+  const [d] = useProductPage({ q });
 
   return (
     <div className="w-full flex flex-col gap-4">

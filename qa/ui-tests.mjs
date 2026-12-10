@@ -4,6 +4,11 @@ import fs from "fs";
 import path from "path";
 
 const WIDTHS = [360, 412, 768, 1024, 1440];
+const SEEDED_CONTENT = {
+  "/": 'main button[aria-label^="Add "]',
+  "/search": 'main a[href^="/item?"]',
+  "/dues": 'main a[href^="/customers/"]',
+};
 const OWNER_ROUTES = ["/", "/dashboard", "/dues", "/customers", "/search", "/sections", "/products", "/inventory", "/restocks", "/reports", "/users", "/settings", "/more"];
 const CASHIER_ROUTES = ["/", "/dues", "/customers", "/search", "/sections", "/more", "/dashboard", "/reports", "/products", "/inventory", "/restocks", "/users", "/settings"];
 const CASHIER_RESTRICTED_ROUTES = new Set(["/dashboard", "/reports", "/products", "/inventory", "/restocks", "/users", "/settings"]);
@@ -51,7 +56,11 @@ export async function runUiTests(baseUrl, hhmm) {
 
       for (const route of routes) {
         await page.goto(`${baseUrl}${route}`, { waitUntil: "domcontentloaded" });
-        await page.waitForTimeout(300);
+        if (SEEDED_CONTENT[route]) {
+          await page.locator(SEEDED_CONTENT[route]).first().waitFor({ state: "visible", timeout: 10000 });
+        } else {
+          await page.waitForTimeout(300);
+        }
         await page.waitForFunction(
           () => !["Loading dashboard…", "Loading reports…", "Loading restocks…", "Loading customers…", "Loading products…"].some((text) => document.body.innerText.includes(text)),
           { timeout: 10000 }
@@ -102,11 +111,10 @@ export async function runUiTests(baseUrl, hhmm) {
 
         // U3: scrolled to bottom, last interactive element not covered by bottom nav (<1024)
         if (width < 1024) {
-          await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-          await page.waitForTimeout(150);
           const covered = await page.evaluate(() => {
             const nav = document.querySelector("nav.fixed, nav[class*='bottom-0']");
             if (!nav) return false;
+            window.scrollTo({ top: document.scrollingElement.scrollHeight, behavior: "instant" });
             const navRect = nav.getBoundingClientRect();
             const els = Array.from(document.querySelectorAll("main button, main a, main input"))
               .filter((el) => {
